@@ -13,7 +13,7 @@ export const STRADA=lineup.length
 // Default paint index into motor.js colours for each glTF car.
 const tints={
   svj:2,'svj-roadster':0,'aventador-ks':5,'huracan-performante':3,'urus-venatus':2,fenomeno:5,
-  'mclaren-p1':1,'mclaren-p1-gtr':4,'mclaren-570s':6,'mclaren-765lt':2,'mclaren-w1':0,'agera-r':4,
+  'mclaren-p1':1,'mclaren-p1-gtr':4,'mclaren-570s':6,'mclaren-w1':0,'agera-r':4,
   gt3rs:4,'911-gt3r':4,'amg-gt3':0,'bmw-m4':6,'gtr-lb':5,'corvette-zr1':2,hellcat:1,
   'challenger-classic':7,'audi-r26':5,dacia:4,rickshaw:2,
 }

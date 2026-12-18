@@ -112,85 +112,79 @@ export const CARS: CarSpec[] = [
     sound: { pitch: 1, growl: 0.95, scream: 0.75, crackle: 1.0 },
   }),
   car(11, {
-    name: '765LT', short: '765LT', brand: 'McLaren', year: '2020', type: '4.0 L V8 · twin-turbo', category: 'Supercar', model: 'mclaren-765lt', engine: 'v8tt', cyl: 8,
-    power: 765, weight: 1339, speed: 330, redline: 8100, idle: 1000, first: 84, wheelbase: 2.67,
-    grip: 1.15, corner: 12.2, brakes: 1.33, front: 0.41, cgHeight: 0.41, inertia: 1.45, lock: 0.51, aero: 230e-6, delivery: 0.12, turbo: 1, drive: 0,
-    sound: { pitch: 1.02, growl: 1.05, scream: 0.85, crackle: 1.3 },
-  }),
-  car(12, {
     name: 'W1', short: 'W1', brand: 'McLaren', year: '2025', type: '4.0 L V8 · twin-turbo hybrid', category: 'Hypercar', model: 'mclaren-w1', engine: 'v8tt', cyl: 8,
     power: 1275, weight: 1399, speed: 350, redline: 9200, idle: 1000, nGears: 8, first: 92, wheelbase: 2.68,
     grip: 1.2, corner: 12.8, brakes: 1.38, front: 0.42, cgHeight: 0.39, inertia: 1.45, lock: 0.5, aero: 380e-6, delivery: 0.06, turbo: 1, drive: 0,
     sound: { pitch: 1.05, growl: 1.0, scream: 0.95, crackle: 1.1 },
   }),
-  car(13, {
+  car(12, {
     name: 'Agera R', short: 'Agera R', brand: 'Koenigsegg', year: '2013', type: '5.0 L V8 · twin-turbo', category: 'Hypercar', model: 'agera-r', engine: 'v8tt', cyl: 8,
     power: 1140, weight: 1435, speed: 410, redline: 8250, idle: 950, first: 100, wheelbase: 2.662,
     grip: 1.12, corner: 11.8, brakes: 1.3, front: 0.44, cgHeight: 0.41, inertia: 1.5, lock: 0.48, aero: 160e-6, delivery: 0.18, turbo: 1, drive: 0,
     sound: { pitch: 0.97, growl: 1.15, scream: 0.8, crackle: 1.2 },
   }),
-  car(14, {
+  car(13, {
     name: '911 GT3 RS', short: 'GT3 RS', brand: 'Porsche', year: '2023', type: '4.0 L flat-six · naturally aspirated', category: 'Track', model: 'gt3rs', engine: 'flat6', cyl: 6,
     power: 518, weight: 1450, speed: 296, redline: 9000, idle: 950, first: 70, wheelbase: 2.457,
     grip: 1.16, corner: 12.6, brakes: 1.33, front: 0.39, cgHeight: 0.42, inertia: 1.42, lock: 0.53, aero: 420e-6, delivery: 0.05, turbo: 0, drive: 0,
     sound: { pitch: 1.08, growl: 0.85, scream: 1.3, crackle: 0.9 },
   }),
-  car(15, {
+  car(14, {
     name: '911 GT3 R Rennsport', short: 'GT3 R', brand: 'Porsche', year: '2023', type: '4.2 L flat-six · race', category: 'Race', model: '911-gt3r', engine: 'flat6', cyl: 6,
     power: 620, weight: 1250, speed: 295, redline: 9400, idle: 1100, nGears: 6, first: 95, wheelbase: 2.507,
     grip: 1.32, corner: 13.4, brakes: 1.5, front: 0.4, cgHeight: 0.38, inertia: 1.35, lock: 0.48, aero: 520e-6, delivery: 0.05, turbo: 0, drive: 0,
     sound: { pitch: 1.1, growl: 1.0, scream: 1.35, crackle: 1.3 },
   }),
-  car(16, {
+  car(15, {
     name: 'AMG GT3', short: 'AMG GT3', brand: 'Mercedes-AMG', year: '2016', type: '6.2 L V8 · race', category: 'Race', model: 'amg-gt3', engine: 'v8race', cyl: 8,
     power: 550, weight: 1285, speed: 290, redline: 7500, idle: 1100, nGears: 6, first: 100, wheelbase: 2.63,
     grip: 1.32, corner: 13.2, brakes: 1.48, front: 0.47, cgHeight: 0.38, inertia: 1.4, lock: 0.47, aero: 500e-6, delivery: 0.06, turbo: 0, drive: 0,
     sound: { pitch: 0.9, growl: 1.35, scream: 0.7, crackle: 1.6 },
   }),
-  car(17, {
+  car(16, {
     name: 'M4 Competition', short: 'M4', brand: 'BMW', year: '2021', type: '3.0 L inline-six · twin-turbo', category: 'Sports', model: 'bmw-m4', engine: 'i6tt', cyl: 6,
     power: 503, weight: 1725, speed: 290, redline: 7200, idle: 750, nGears: 8, first: 62, wheelbase: 2.857,
     grip: 1.04, corner: 11.0, brakes: 1.2, front: 0.52, cgHeight: 0.48, inertia: 1.7, lock: 0.52, aero: 40e-6, delivery: 0.14, turbo: 1, drive: 0,
     sound: { pitch: 0.95, growl: 1.05, scream: 0.75, crackle: 1.15 },
   }),
-  car(18, {
+  car(17, {
     name: 'GT-R LB Works', short: 'GT-R', brand: 'Nissan', year: '2017', type: '3.8 L V6 · twin-turbo', category: 'Tuner', model: 'gtr-lb', engine: 'v6tt', cyl: 6,
     power: 600, weight: 1750, speed: 315, redline: 7100, idle: 850, nGears: 6, first: 78, wheelbase: 2.78,
     grip: 1.08, corner: 11.2, brakes: 1.24, front: 0.54, cgHeight: 0.48, inertia: 1.75, lock: 0.5, aero: 110e-6, delivery: 0.2, turbo: 1, drive: 0.35,
     sound: { pitch: 0.95, growl: 1.1, scream: 0.7, crackle: 1.2 },
   }),
-  car(19, {
+  car(18, {
     name: 'Corvette ZR1', short: 'ZR1', brand: 'Chevrolet', year: '2019', type: '6.2 L V8 · supercharged', category: 'Muscle', model: 'corvette-zr1', engine: 'v8sc', cyl: 8, blower: 0.8,
     power: 755, weight: 1615, speed: 341, redline: 6600, idle: 750, first: 92, wheelbase: 2.71,
     grip: 1.1, corner: 11.4, brakes: 1.28, front: 0.52, cgHeight: 0.46, inertia: 1.6, lock: 0.5, aero: 200e-6, delivery: 0.1, turbo: 0, drive: 0,
     sound: { pitch: 0.85, growl: 1.35, scream: 0.55, crackle: 1.2 },
   }),
-  car(20, {
+  car(19, {
     name: 'Challenger SRT Hellcat', short: 'Hellcat', brand: 'Dodge', year: '2015', type: '6.2 L V8 · supercharged', category: 'Muscle', model: 'hellcat', engine: 'v8sc', cyl: 8, blower: 1,
     power: 717, weight: 2018, speed: 320, redline: 6200, idle: 750, nGears: 8, first: 70, wheelbase: 2.946,
     grip: 1.0, corner: 10.6, brakes: 1.15, front: 0.56, cgHeight: 0.52, inertia: 1.95, lock: 0.5, aero: 50e-6, delivery: 0.1, turbo: 0, drive: 0,
     sound: { pitch: 0.82, growl: 1.4, scream: 0.5, crackle: 1.3 },
   }),
-  car(21, {
+  car(20, {
     name: 'Challenger', short: 'Challenger', brand: 'Dodge', year: '1970', type: '7.0 L V8 · carburetted', category: 'Classic', model: 'challenger-classic', engine: 'v8classic', cyl: 8,
     power: 425, weight: 1700, speed: 235, redline: 6000, idle: 700, nGears: 4, first: 90, wheelbase: 2.794,
     grip: 0.92, corner: 9.6, brakes: 0.98, front: 0.56, cgHeight: 0.55, inertia: 1.9, lock: 0.48, aero: 0, delivery: 0.12, turbo: 0, drive: 0,
     sound: { pitch: 0.78, growl: 1.5, scream: 0.4, crackle: 1.5 },
   }),
-  car(22, {
+  car(21, {
     name: 'R26', short: 'R26', brand: 'Audi F1', year: '2026', type: '1.6 L V6 · turbo hybrid', category: 'Formula', model: 'audi-r26', engine: 'f1', cyl: 6,
     power: 1000, weight: 800, speed: 345, redline: 15000, idle: 4000, nGears: 8, first: 110, wheelbase: 3.4,
     grip: 1.5, corner: 15, brakes: 1.9, front: 0.45, cgHeight: 0.28, inertia: 1.05, lock: 0.35, aero: 650e-6, delivery: 0.04, turbo: 1, drive: 0,
     sound: { pitch: 1.3, growl: 0.7, scream: 1.5, crackle: 0.6 },
   }),
-  car(23, {
+  car(22, {
     // the model is the 1970s Dacia 1300 saloon (a licence-built Renault 12): 54 hp, four gears, front-wheel drive, skinny tyres
     name: '1300', short: 'Dacia 1300', brand: 'Dacia', year: '1975', type: '1.3 L inline-four · carburetted', category: 'Classic', model: 'dacia', engine: 'i4', cyl: 4,
     power: 54, weight: 900, speed: 144, redline: 6000, idle: 850, nGears: 4, first: 42, wheelbase: 2.441,
     grip: 0.84, corner: 8.8, brakes: 0.86, front: 0.6, cgHeight: 0.56, inertia: 1.5, lock: 0.56, aero: 0, delivery: 0.22, turbo: 0, drive: 1,
     sound: { pitch: 1.0, growl: 0.9, scream: 0.5, crackle: 0.5 },
   }),
-  car(24, {
+  car(23, {
     name: 'Auto-rickshaw', short: 'Rickshaw', brand: 'Tuk-tuk', year: '2020', type: '200 cc single · tuned', category: 'Novelty', model: 'rickshaw', engine: 'single', cyl: 1,
     power: 13, weight: 400, speed: 80, redline: 5500, idle: 1300, nGears: 4, first: 24, wheelbase: 1.6, // the stylised model is stubbier still (1.35 m); this keeps the steering calm
     grip: 0.85, corner: 8.5, brakes: 0.75, front: 0.35, cgHeight: 0.7, inertia: 1.2, lock: 0.6, aero: 0, delivery: 0.25, turbo: 0, drive: 0,

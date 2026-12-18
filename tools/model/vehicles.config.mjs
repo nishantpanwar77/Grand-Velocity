@@ -119,24 +119,6 @@ export const VEHICLES = [
     split: ['fullM_Light_Max_002'], head: ['fullM_Light_Max_002#front'], tail: ['fullM_LightGlass_Red_Low1', 'fullM_Light_Max_002#rear'],
   },
   {
-    id: 'mclaren-765lt', src: 'mclaren-765lt___with_windows__v2.glb', wheelbase: 2.67, forward: '+z',
-    paint: ['Material.003', 'Material.002'], rimSplit: ['Material.015'], rim: ['Material.015#rim'], tyre: ['Material.014'],
-    glass: ['Material.001', 'Material.006'], head: ['Material.011'], tail: ['Material.021'],
-    // right-hand drive; the glass canopy runs back over the engine, which misleads the automatic eye point
-    rhd: true, eye: [-0.361, 0.98, 0.02], hood: [0, 1.14, 0.55],
-    dropMats: ['Material.010'], // 99k triangles of a 10 %-opaque outer shell
-    // the source is untextured, with milky white glass and a light grey cabin: tint the glass, darken trim and carbon
-    matFix: {
-      'Material.006': { color: [0.02, 0.02, 0.025], opacity: 0.42, metalness: 0, roughness: 0.05 },
-      'Material.001': { color: [0.02, 0.02, 0.025], opacity: 0.3, metalness: 0, roughness: 0.05 },
-      'Material.024': { color: [0.016, 0.016, 0.018], metalness: 0, roughness: 0.75 }, // dashboard, door cards, wheel rim
-      'Material.023': { color: [0.02, 0.02, 0.022], metalness: 0, roughness: 0.8 },   // seats
-      'Material.028': { color: [0.03, 0.03, 0.03] },
-      'Material.007': { color: [0.03, 0.03, 0.035], metalness: 0.3, roughness: 0.4 },  // carbon aero and wheel spokes
-      'Material.005': { color: [0.02, 0.02, 0.02], metalness: 0.3, roughness: 0.5 },   // grille meshes and window frames
-    },
-  },
-  {
     id: 'mclaren-w1', src: '2025_mclaren_w1.glb', wheelbase: 2.68, forward: '+z',
     paint: [W1 + 'Paint_Material1'], eye: [0.376, 0.95, 0.02],
     rimSplit: [W1 + '_Wheel1A_3D_3DWheel1A_Material1'], rim: [W1 + '_Wheel1A_3D_3DWheel1A_Material1#rim'],

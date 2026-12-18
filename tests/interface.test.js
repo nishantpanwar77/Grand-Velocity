@@ -410,7 +410,7 @@ test('The three garage orders persist independently, with both directions and pe
     assert.deepEqual(a.game.car.order,[id+1,2,1])
     key('Escape')
     assert.equal(m.page,'garage')
-    assert.equal(m.index,id+1) // Customise leads the 28-car list
+    assert.equal(m.index,id+1) // Customise leads the 27-car list
     uniqueIds()
   }
   const b=new Strada()

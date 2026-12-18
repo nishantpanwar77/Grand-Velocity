@@ -2,7 +2,7 @@
 
 A browser driving game built with React + three.js, modelled on the structure and feel of
 *STRADA — Passo Sera*: one continuous 24 km point-to-point mountain road, free drive, road races,
-time trials, scenic starts, a route map, a 25-car garage, drift scoring, photo mode and a full
+time trials, scenic starts, a route map, a 24-car garage, drift scoring, photo mode and a full
 settings menu. The cars are the models in `vehicles/`, processed into game-ready files.
 
 Everything else — terrain, road, villages, water, sky and textures — is generated procedurally
@@ -114,13 +114,13 @@ GT3 RS, the McLarens) are the easiest to slide.
 - **Modes** — free drive with traffic, road race (six cars, Club / Pro rivals, live standings),
   time trial (six sectors, ghost of your best run or a pace car, recover penalties),
   10 scenic starts, travel to any section.
-- **Cars** — 25, each with its own power, weight, gearing, grip, drivetrain, cockpit camera and
+- **Cars** — 24, each with its own power, weight, gearing, grip, drivetrain, cockpit camera and
   engine voice (Pause → Change car). The model of a car is downloaded the first time it is picked.
 
   | | |
   |---|---|
   | Lamborghini | Aventador SVJ, SVJ Mansory, SVJ 63 Corsa, Aventador SVJ Roadster, Aventador S K.S Edition, Huracán Performante, Urus Venatus (Mansory), Fenomeno |
-  | McLaren | P1, P1 GTR, 570S Coupé, 765LT (right-hand drive), W1 |
+  | McLaren | P1, P1 GTR, 570S Coupé, W1 |
   | Porsche | 911 GT3 RS, 911 GT3 R Rennsport |
   | Others | Koenigsegg Agera R, Mercedes-AMG GT3, BMW M4 Competition, Nissan GT-R LB Works, Chevrolet Corvette ZR1, Dodge Challenger SRT Hellcat, Dodge Challenger (1970), Audi R26 Formula 1 car, Dacia 1300, auto-rickshaw |
 
@@ -144,7 +144,7 @@ GT3 RS, the McLarens) are the easiest to slide.
   |---|---|---|
   | `v12` | Lamborghini Aventador SV / SVJ | the three SVJs, SVJ Roadster, Aventador S, Fenomeno |
   | `v10` | Lamborghini Huracán Performante | Huracán Performante |
-  | `v8tt` | McLaren 570S / 765LT | Urus, P1, P1 GTR, 570S, 765LT, W1, Agera R |
+  | `v8tt` | McLaren 570S / 765LT | Urus, P1, P1 GTR, 570S, W1, Agera R |
   | `flat6` | Porsche 911 GT3 RS / 911 (997) | 911 GT3 RS, 911 GT3 R; borrowed by the M4 and the GT-R |
   | `v8sc` | Chevrolet Corvette Z06 | Corvette ZR1, Hellcat; borrowed by the AMG GT3 and the 1970 Challenger |
   | synthesised only | — | Audi R26, Dacia 1300, rickshaw |
