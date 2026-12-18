@@ -1,0 +1,31 @@
+{
+  "id": "v10",
+  "engine": "5.2 L V10 (Lamborghini Huracan Performante)",
+  "cylinders": 10,
+  "gain": 1.0,
+  "loops": [
+    {
+      "file": "idle.ogg",
+      "kind": "idle",
+      "rpm": 1208
+    },
+    {
+      "file": "on_low.ogg",
+      "kind": "on",
+      "rpm": 2222
+    },
+    {
+      "file": "on_mid.ogg",
+      "kind": "on",
+      "rpm": 3328
+    }
+  ],
+  "sources": [
+    {
+      "title": "Lamborghini Huracan Performante - engine and exhaust sound (YouTube mgrAYKhz5gM).opus",
+      "author": "FiExhaust (YouTube)",
+      "license": "CC BY 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File%3ALamborghini_Huracan_Performante_-_engine_and_exhaust_sound_%28YouTube_mgrAYKhz5gM%29.opus"
+    }
+  ]
+}

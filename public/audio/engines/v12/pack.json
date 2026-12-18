@@ -1,0 +1,48 @@
+{
+  "id": "v12",
+  "engine": "6.5 L V12 (Lamborghini L539)",
+  "cylinders": 12,
+  "gain": 1.0,
+  "loops": [
+    {
+      "file": "idle.ogg",
+      "kind": "idle",
+      "rpm": 858
+    },
+    {
+      "file": "on_low.ogg",
+      "kind": "on",
+      "rpm": 2653
+    },
+    {
+      "file": "on_mid.ogg",
+      "kind": "on",
+      "rpm": 5405
+    },
+    {
+      "file": "off.ogg",
+      "kind": "off",
+      "rpm": 4258
+    }
+  ],
+  "sources": [
+    {
+      "title": "Lamborghini Aventador SV - engine and exhaust sound (YouTube rhVwG9PpGgQ).opus",
+      "author": "Chester Ng (YouTube)",
+      "license": "CC BY 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File%3ALamborghini_Aventador_SV_-_engine_and_exhaust_sound_%28YouTube_rhVwG9PpGgQ%29.opus"
+    },
+    {
+      "title": "Lamborghini Aventador SVJ - engine and exhaust sound (YouTube zqv9zLtHsUM).opus",
+      "author": "ePic eXhaust (YouTube)",
+      "license": "CC BY 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File%3ALamborghini_Aventador_SVJ_-_engine_and_exhaust_sound_%28YouTube_zqv9zLtHsUM%29.opus"
+    },
+    {
+      "title": "Lamborghini Aventador - engine and exhaust sound (YouTube oMKxhIcSmZs).opus",
+      "author": "Super Cars for you (YouTube)",
+      "license": "CC BY 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File%3ALamborghini_Aventador_-_engine_and_exhaust_sound_%28YouTube_oMKxhIcSmZs%29.opus"
+    }
+  ]
+}

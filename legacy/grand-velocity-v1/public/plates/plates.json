@@ -1,0 +1,44 @@
+[
+ {
+  "file": "lakeside-village.webp",
+  "title": "Lakeside village",
+  "place": "Lago Azzurro · Lakeside",
+  "pos": "50% 50%"
+ },
+ {
+  "file": "island-fortress.webp",
+  "title": "Island fortress",
+  "place": "Lago Azzurro · Lakeside",
+  "pos": "50% 40%"
+ },
+ {
+  "file": "forest-falls.webp",
+  "title": "Forest falls",
+  "place": "Bosco Antico · Old forest",
+  "pos": "50% 50%"
+ },
+ {
+  "file": "san-vito.webp",
+  "title": "San Vito square",
+  "place": "San Vito · The villages",
+  "pos": "45% 50%"
+ },
+ {
+  "file": "high-viaduct.webp",
+  "title": "High viaduct",
+  "place": "Val Serena · Upper valley",
+  "pos": "50% 50%"
+ },
+ {
+  "file": "gondola-line.webp",
+  "title": "Gondola line",
+  "place": "Passo del Falco · Mountain pass",
+  "pos": "40% 50%"
+ },
+ {
+  "file": "capo-faro.webp",
+  "title": "Capo Faro",
+  "place": "Riviera d’Ambra · Sunset coast",
+  "pos": "50% 50%"
+ }
+]

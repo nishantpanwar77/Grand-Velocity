@@ -1,0 +1,43 @@
+{
+  "id": "flat6",
+  "engine": "Naturally aspirated flat-six (Porsche 911 GT3 RS / 911 Carrera)",
+  "cylinders": 6,
+  "gain": 1.0,
+  "loops": [
+    {
+      "file": "idle.ogg",
+      "kind": "idle",
+      "rpm": 1006
+    },
+    {
+      "file": "on_mid.ogg",
+      "kind": "on",
+      "rpm": 5045
+    },
+    {
+      "file": "on_high.ogg",
+      "kind": "on",
+      "rpm": 6245
+    }
+  ],
+  "sources": [
+    {
+      "title": "Porsche 911 (997) with Fi Exhaust - engine and exhaust sound (YouTube yl3DF55o5Tk).opus",
+      "author": "FiExhaust (YouTube)",
+      "license": "CC BY 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File%3APorsche_911_%28997%29_with_Fi_Exhaust_-_engine_and_exhaust_sound_%28YouTube_yl3DF55o5Tk%29.opus"
+    },
+    {
+      "title": "Porsche 911 GT3 RS - engine and exhaust sound (YouTube hpwTF8TXcaA).opus",
+      "author": "NEW CARS 2015 Official (YouTube)",
+      "license": "CC BY 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File%3APorsche_911_GT3_RS_-_engine_and_exhaust_sound_%28YouTube_hpwTF8TXcaA%29.opus"
+    },
+    {
+      "title": "Porsche 911 GT3 RS - engine and exhaust sound (YouTube 1t2wz1iLHJ4).opus",
+      "author": "Supercars67 (YouTube)",
+      "license": "CC BY 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File%3APorsche_911_GT3_RS_-_engine_and_exhaust_sound_%28YouTube_1t2wz1iLHJ4%29.opus"
+    }
+  ]
+}

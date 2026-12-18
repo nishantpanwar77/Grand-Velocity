@@ -1,0 +1,42 @@
+{
+  "id": "v8tt",
+  "engine": "3.8 L twin-turbo flat-plane V8 (McLaren M838T)",
+  "cylinders": 8,
+  "gain": 1.0,
+  "loops": [
+    {
+      "file": "idle.ogg",
+      "kind": "idle",
+      "rpm": 883
+    },
+    {
+      "file": "on_low.ogg",
+      "kind": "on",
+      "rpm": 3406
+    },
+    {
+      "file": "on_mid.ogg",
+      "kind": "on",
+      "rpm": 4673
+    },
+    {
+      "file": "on_high.ogg",
+      "kind": "on",
+      "rpm": 6445
+    }
+  ],
+  "sources": [
+    {
+      "title": "McLaren 570S - engine and exhaust sound (YouTube OZhcN7hCVtw).opus",
+      "author": "FiExhaust (YouTube)",
+      "license": "CC BY 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File%3AMcLaren_570S_-_engine_and_exhaust_sound_%28YouTube_OZhcN7hCVtw%29.opus"
+    },
+    {
+      "title": "McLaren 765LT - engine and exhaust sound (YouTube 5oSRv66QFW0).opus",
+      "author": "Hungarian Supercar Spotters (YouTube)",
+      "license": "CC BY 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File%3AMcLaren_765LT_-_engine_and_exhaust_sound_%28YouTube_5oSRv66QFW0%29.opus"
+    }
+  ]
+}

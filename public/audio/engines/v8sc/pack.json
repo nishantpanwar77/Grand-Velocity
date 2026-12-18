@@ -1,0 +1,36 @@
+{
+  "id": "v8sc",
+  "engine": "Cross-plane pushrod V8 (Chevrolet Corvette Z06)",
+  "cylinders": 8,
+  "gain": 1.0,
+  "loops": [
+    {
+      "file": "idle.ogg",
+      "kind": "idle",
+      "rpm": 663
+    },
+    {
+      "file": "on_low.ogg",
+      "kind": "on",
+      "rpm": 2837
+    },
+    {
+      "file": "on_mid.ogg",
+      "kind": "on",
+      "rpm": 3648
+    },
+    {
+      "file": "on_high.ogg",
+      "kind": "on",
+      "rpm": 4304
+    }
+  ],
+  "sources": [
+    {
+      "title": "Chevrolet Corvette Z06 - engine and exhaust sound (YouTube 8kg9FOz-zR8).opus",
+      "author": "Odonnell Chevy Buick (YouTube)",
+      "license": "CC BY 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File%3AChevrolet_Corvette_Z06_-_engine_and_exhaust_sound_%28YouTube_8kg9FOz-zR8%29.opus"
+    }
+  ]
+}

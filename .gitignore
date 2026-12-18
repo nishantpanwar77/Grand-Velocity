@@ -1,0 +1,12 @@
+node_modules/
+dist/
+play/
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+.env
+.env.*
+.scratch/
+tools/model/.entries/
+*.blend1

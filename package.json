@@ -1,0 +1,28 @@
+{
+  "name": "grand-velocity",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build --base=./",
+    "portable": "npm run build && node tools/portable.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "verify:portable": "node --max-old-space-size=512 tools/portable-check.mjs",
+    "verify:route": "node --max-old-space-size=512 tools/survey.mjs",
+    "verify:shaders": "node tools/glsl.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "dev:fresh": "vite --host 127.0.0.1 --force",
+    "engine-credits": "node tools/audio/engine-credits.mjs"
+  },
+  "dependencies": {
+    "qrcode-generator": "2.0.4",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "linkedom": "0.18.15",
+    "playwright": "1.66.0",
+    "vite": "7.3.8"
+  },
+  "description": "Grand Velocity: a browser driving game built on Strada (MIT) with 25 selectable cars, drift mode and recorded engine sounds"
+}

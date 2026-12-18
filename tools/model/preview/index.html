@@ -1,0 +1,239 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Vehicle preview</title>
+<style>
+  html, body { margin: 0; background: #1c2126; color: #eee; font: 13px/1.3 Segoe UI, Arial, sans-serif; }
+  #sheet { position: relative; width: 1800px; height: 1080px; }
+  #sheet canvas { display: block; }
+  .lbl { position: absolute; padding: 3px 7px; background: #000a; white-space: pre; pointer-events: none; }
+  #title { left: 0; top: 0; font-size: 15px; background: #000c; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="sheet"><canvas id="c" width="1800" height="1080"></canvas></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const qs = new URLSearchParams(location.search);
+const id = qs.get('car') || 'svj';
+const debug = qs.get('mode') === 'debug';
+const W = 1800, H = 1080, COLS = 3, ROWS = 2, VW = W / COLS, VH = H / ROWS;
+const sheet = document.getElementById('sheet');
+const label = (txt, x, y, cls = '') => { const d = document.createElement('div'); d.className = 'lbl ' + cls; d.textContent = txt; d.style.left = x + 'px'; d.style.top = y + 'px'; sheet.appendChild(d); return d; };
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.setScissorTest(true);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8d98a4);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight(0xdde8ff, 0x445544, 0.8));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(5, 9, 6); scene.add(sun);
+const grid = new THREE.GridHelper(14, 28, 0x222222, 0x55606a); grid.position.y = 0.001; scene.add(grid);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x6c757d, roughness: 1 })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+scene.add(new THREE.AxesHelper(0.6));
+const sgrid = new THREE.GridHelper(10, 20, 0xffffff, 0xffffff); sgrid.rotation.z = Math.PI / 2; sgrid.position.x = 1.6; sgrid.material.opacity = 0.35; sgrid.material.transparent = true; sgrid.visible = false; scene.add(sgrid);
+const tgrid = new THREE.GridHelper(10, 100, 0xffffff, 0xffffff); tgrid.material.opacity = 0.35; tgrid.material.transparent = true; tgrid.visible = false; scene.add(tgrid);
+
+const manifest = await (await fetch('/public/models/cars/cars.json', { cache: 'no-store' })).json();
+const e = manifest.find(m => m.id === id);
+if (!e) { label('no manifest entry for ' + id, 10, 10); throw new Error('no entry'); }
+for (const k of ['eye', 'hood', 'bumper']) if (qs.get(k)) e[k] = qs.get(k).split(',').map(Number); // try-out overrides
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+const url = new URL(e.file, location.origin + '/public/models/cars/').href + '?t=' + Date.now();
+const gltf = await loader.loadAsync(url);
+const car = gltf.scene;
+scene.add(car);
+let farObj = null;
+if (qs.get('far')) { const f = await loader.loadAsync(new URL(e.far, location.origin + '/public/models/cars/').href + '?t=' + Date.now()); farObj = f.scene; farObj.traverse(o => { if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ color: 0x3355ff, wireframe: true }); }); scene.add(farObj); }
+
+const M = e.materials || {};
+for (const k of ['head', 'tail', 'paint', 'rim']) if (qs.has(k + 's')) M[k] = qs.get(k + 's').split(',').filter(Boolean); // try-out lists: heads= tails= paints= rims=
+if (qs.get('tp')) e.tailPoints = qs.get('tp').split(';').map(p => p.split(':').map(Number));
+const inList = (k, n) => (M[k] || []).includes(n);
+let stats = { meshes: 0, tris: 0 };
+const mats = new Set();
+car.traverse(o => {
+  if (!o.isMesh) return;
+  stats.meshes++; stats.tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+  const arr = Array.isArray(o.material) ? o.material : [o.material];
+  arr.forEach(m => mats.add(m.name));
+  if (debug) {
+    let grp = ''; let p = o; while (p) { if (/^(wheel|hub)_/.test(p.name) && !p.name.endsWith('_geo')) { grp = p.name; break; } p = p.parent; }
+    const pick = (m) => {
+      const n = m.name;
+      let c = 0xb8bcc0, t = !!m.transparent, op = m.transparent ? 0.3 : 1;
+      if (grp.startsWith('wheel_')) c = 0xffb020; else if (grp.startsWith('hub_')) c = 0x2f6dff;
+      if (['paint', 'head', 'tail'].some(k => inList(k, n))) { t = false; op = 1; }
+      if (inList('paint', n)) c = 0xff00ff;
+      if (inList('head', n)) c = 0x00ffff;
+      if (inList('tail', n)) c = 0xff1010;
+      if (inList('glass', n)) { c = 0x22ff44; t = true; op = 0.35; }
+      return new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.1, transparent: t, opacity: op, side: THREE.DoubleSide });
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(pick) : pick(o.material);
+  }
+});
+// ids: the 16 largest body materials in distinct colours with a legend (to work out which one is the paint)
+if (qs.get('mode') === 'ids') {
+  const cnt = new Map();
+  const grpOf = (o) => { let p = o; while (p) { if (/^(wheel|hub)_/.test(p.name)) return p.name; p = p.parent; } return ''; };
+  car.traverse(o => { if (!o.isMesh || grpOf(o)) return; const n = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; cnt.set(o.material.name, (cnt.get(o.material.name) || 0) + n); });
+  const top = [...cnt].sort((a, b) => b[1] - a[1]).slice(0, 16);
+  const PAL = ['#e6194b', '#3cb44b', '#ffe119', '#4363d8', '#f58231', '#911eb4', '#46f0f0', '#f032e6', '#bcf60c', '#fabebe', '#008080', '#e6beff', '#9a6324', '#800000', '#aaffc3', '#808000'];
+  car.traverse(o => { if (!o.isMesh) return; const i = grpOf(o) ? -1 : top.findIndex(t => t[0] === o.material.name); const m = o.material; o.material = new THREE.MeshStandardMaterial({ color: i >= 0 ? PAL[i] : (grpOf(o) ? '#555555' : '#b0b0b0'), roughness: 0.75, metalness: 0, side: THREE.DoubleSide, transparent: !!m.transparent, opacity: m.transparent ? 0.4 : 1 }); });
+  top.forEach(([n, t], i) => { const d = label(`\u25a0 ${n}  (${Math.round(t)})`, 4, H - 22 * (top.length - i) - 4); d.style.color = PAL[i]; d.style.background = '#000d'; d.style.fontWeight = '600'; });
+}
+// paint=RRGGBB / rim=RRGGBB: recolour the manifest's paint and rim materials the way the game's workshop does
+for (const [k, list] of [['paint', M.paint || []], ['rim', M.rim || []]]) {
+  const hex = qs.get(k); if (!hex) continue;
+  car.traverse(o => { if (!o.isMesh || !list.includes(o.material.name)) return; const m = o.material.clone(); m.map = null; m.color.set('#' + hex); if (k === 'paint') { m.metalness = 0.55; m.roughness = 0.3; } else { m.metalness = 0.85; m.roughness = 0.3; } o.material = m; });
+}
+// hi=name1,name2,...: draw the named materials in flat signal colours (to identify lamps etc.), with a legend
+if (qs.get('hi')) {
+  const names = qs.get('hi').split(','), HP = ['#ff2bd6', '#ffe600', '#00e5ff', '#39ff14', '#ff7a00', '#8a5cff'];
+  car.traverse(o => { if (!o.isMesh) return; const i = names.indexOf(o.material.name); if (i >= 0) o.material = new THREE.MeshBasicMaterial({ color: HP[i % HP.length], side: THREE.DoubleSide }); });
+  names.forEach((n, i) => { const d = label('\u25a0 ' + n, 4, H - 22 * (names.length - i) - 4); d.style.color = HP[i % HP.length]; d.style.background = '#000d'; d.style.fontWeight = '600'; });
+}
+if (qs.get('lamps')) {
+  // same rules as src/game/car/carModel.ts. The game adds bloom and uses AgX tone mapping in a post pass: judge final colours in the game.
+  renderer.toneMapping = THREE.AgXToneMapping;
+  const noEm = (m) => !m.emissive || m.emissive.r + m.emissive.g + m.emissive.b < 0.02;
+  const peaks = new Map();
+  const texPeak = (t) => { const img = t && t.image; if (!img || !img.width) return 1; if (peaks.has(img)) return peaks.get(img); let p = 1; try { const S = 64, cv = document.createElement('canvas'); cv.width = cv.height = S; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0, S, S); const d = cx.getImageData(0, 0, S, S).data, lit = []; for (let i = 0; i < d.length; i += 4) { const v = Math.max(d[i], d[i + 1], d[i + 2]); if (v > 30) lit.push(v); } if (lit.length) { lit.sort((a, b) => a - b); p = Math.pow(lit[Math.floor(lit.length * 0.9)] / 255, 2.2); } } catch {} peaks.set(img, p); return p; };
+  const level = (m) => { const peak = Math.max(m.emissive.r, m.emissive.g, m.emissive.b) * texPeak(m.emissiveMap); m.emissive.multiplyScalar(Math.min(4, Math.max(0.25, 1 / Math.max(peak, 1e-3)))); };
+  const done = new Map();
+  car.traverse(o => {
+    if (!o.isMesh) return; const src = o.material, n = src.name; if (done.has(src)) { o.material = done.get(src); return; }
+    let m = src;
+    if (inList('head', n)) { m = src.clone(); let base = 0.5; if (noEm(m)) { m.emissive = new THREE.Color(1, 0.96, 0.88); m.emissiveMap = m.map; base = 0.12; } m.emissiveIntensity = base + 2.4; }
+    else if (inList('tail', n)) { m = src.clone(); if (noEm(m)) { m.emissive = new THREE.Color(1, 0.06, 0.03); m.emissiveMap = m.map; } else m.emissive = m.emissive.clone().multiply(new THREE.Color(1, 0.07, 0.04)); level(m); m.emissiveIntensity = 0.35 + 1.2 + 7; }
+    done.set(src, m); o.material = m;
+  });
+  if (!(M.tail || []).length) for (const [x, y, z] of e.tailPoints || []) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.02), new THREE.MeshStandardMaterial({ color: 0x220000, emissive: new THREE.Color(1, 0.04, 0.02), emissiveIntensity: 0.35 + 1.2 + 7, roughness: 0.3 })); b.position.set(x, y, z - 0.005); car.add(b); }
+  scene.background = new THREE.Color(0x20262d); sun.intensity = 0.5;
+}
+// debug: spin wheels a quarter turn and steer the fronts so wrong pivots / mis-grouped parts stand out
+if (debug) car.traverse(o => { const m = /^(wheel|hub)_(f|r)(l|r)$/.exec(o.name); if (!m) return; if (m[1] === 'wheel') o.rotation.x = 1.1; if (m[2] === 'f') o.rotation.y = 0.35; });
+// markers at manifest wheel centres
+const mk = new THREE.Group(); scene.add(mk);
+for (const w of e.wheels) {
+  const s = new THREE.Mesh(new THREE.SphereGeometry(0.035), new THREE.MeshBasicMaterial({ color: w.id[0] === 'f' ? 0x00ff66 : 0xff3355, depthTest: false, transparent: true })); s.position.set(w.x, w.y, w.z); s.renderOrder = 10; mk.add(s);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(w.r, 0.006, 6, 48), new THREE.MeshBasicMaterial({ color: 0xffff00, depthTest: false, transparent: true })); ring.rotation.y = Math.PI / 2; ring.position.set(w.x + Math.sign(w.x || 1) * w.w / 2, w.y, w.z); ring.renderOrder = 10; mk.add(ring);
+}
+for (const [k, col] of [['eye', 0xffee00], ['hood', 0x00ccff], ['bumper', 0xff8800]]) { if (!e[k]) continue; const s = new THREE.Mesh(new THREE.SphereGeometry(0.045), new THREE.MeshBasicMaterial({ color: col, depthTest: false, transparent: true, side: THREE.DoubleSide })); s.position.fromArray(e[k]); s.renderOrder = 11; mk.add(s); }
+for (const p of e.tailPoints || []) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.04), new THREE.MeshBasicMaterial({ color: 0xff0000, depthTest: false, transparent: true })); s.position.fromArray(p); s.renderOrder = 11; mk.add(s); }
+
+const bb = new THREE.Box3().setFromObject(car);
+const size = bb.getSize(new THREE.Vector3());
+const L = Math.max(size.z, 4), Hh = Math.max(size.y, 1.2);
+const views = [];
+const ortho = (pos, up, w, h, look) => { const c = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.1, 100); c.position.copy(pos); c.up.copy(up); c.lookAt(look); return c; };
+const aspect = VW / VH;
+const fitW = (w, h) => (w / h > aspect ? [w, w / aspect] : [h * aspect, h]);
+{ const [w, h] = fitW(L * 1.15, Hh * 1.6); views.push(['left side (+X)', ortho(new THREE.Vector3(20, Hh * 0.45, 0), new THREE.Vector3(0, 1, 0), w, h, new THREE.Vector3(0, Hh * 0.45, 0))]); }
+{ const c = new THREE.PerspectiveCamera(34, aspect, 0.05, 200); c.position.set(L * 0.95, Hh * 1.5 + 0.6, L * 1.25); c.lookAt(0, Hh * 0.35, 0); views.push(['front 3/4 (left)', c]); }
+{ const c = new THREE.PerspectiveCamera(34, aspect, 0.05, 200); c.position.set(-L * 0.95, Hh * 1.6 + 0.6, -L * 1.25); c.lookAt(0, Hh * 0.35, 0); views.push(['rear 3/4 (right)', c]); }
+if (debug) { // section through the driver's seat (everything at x > eye.x cut away), framed on the cabin
+  const ex = e.eye[0], cz = e.eye[2] + 0.35, cy = Math.max(0.75, e.eye[1] * 0.75);
+  const [w, h] = fitW(2.6, 1.7);
+  const c = ortho(new THREE.Vector3(20, cy, cz), new THREE.Vector3(0, 1, 0), w, h, new THREE.Vector3(0, cy, cz));
+  c.userData.clip = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), ex + 0.005)];
+  views.push([`section x=${ex} (eye yellow, hood cyan; grid 0.5 m)`, c]); sgrid.position.x = ex - 0.002;
+} else { const [w, h] = fitW(Math.max(size.x, 2.2) * 1.3, L * 1.1); views.push(['top (nose up)', ortho(new THREE.Vector3(0, 30, 0), new THREE.Vector3(0, 0, 1), w, h, new THREE.Vector3(0, 0, 0))]); }
+{ const [w, h] = fitW(Math.max(size.x, 2.2) * 1.25, Hh * 1.4); views.push(['front (car left on right)', ortho(new THREE.Vector3(0, Hh * 0.5, 30), new THREE.Vector3(0, 1, 0), w, h, new THREE.Vector3(0, Hh * 0.5, 0))]); }
+{ const c = new THREE.PerspectiveCamera(66, aspect, 0.02, 200); const eye = new THREE.Vector3().fromArray(e.eye); c.position.copy(eye); c.lookAt(eye.x, eye.y - 0.1, eye.z + 1.3); views.push(['cockpit (eye)', c]); }
+if (qs.get('view') === 'section') { // big cabin section for placing the eye
+  const ex = e.eye[0], cz = e.eye[2] + 0.3, cy = Math.max(0.7, e.eye[1] * 0.7);
+  const [w, h] = (() => { const a = W / H; return 2.4 / 1.5 > a ? [2.4, 2.4 / a] : [1.5 * a, 1.5]; })();
+  const c = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.1, 100); c.position.set(20, cy, cz); c.lookAt(0, cy, cz);
+  c.userData.clip = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), ex + 0.005)];
+  views.length = 0; views.push([`section x=${ex} · eye ${e.eye} · grid 0.1 m (origin = axle midpoint, nose left)`, c, true]);
+  sgrid.geometry.dispose(); sgrid.geometry = new THREE.GridHelper(10, 100).geometry; sgrid.position.x = ex - 0.002;
+}
+if (qs.get('view') === 'seat') { // camera-placement sheet: side + plan sections with 0.1 m grids, then the game's own cockpit and hood cameras
+  views.length = 0;
+  const [ex, ey, ez] = e.eye;
+  const tick = (t, x, y) => { const d = label(t, x, y); d.style.padding = '0 2px'; d.style.fontSize = '11px'; d.style.background = '#0008'; };
+  // side section through the driver's seat (everything at x > eye.x cut away, nose left)
+  const SW = 1100, SH = 640, sh = Math.max(1.32, size.y + 0.14), sw = sh * SW / SH, scz = ez + 0.3, scy = sh / 2 - 0.05;
+  const sc = new THREE.OrthographicCamera(-sw / 2, sw / 2, sh / 2, -sh / 2, 0.1, 100); sc.position.set(20, scy, scz); sc.lookAt(0, scy, scz);
+  sc.userData.clip = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), ex + 0.005)]; sc.userData.grid = sgrid;
+  sgrid.geometry.dispose(); sgrid.geometry = new THREE.GridHelper(10, 100).geometry; sgrid.position.x = ex - 0.002;
+  views.push([`section x=${ex} (grid 0.1 m, nose left)`, sc, false, [0, 0, SW, SH]]);
+  for (let k = Math.ceil((scz - sw / 2) * 5); k / 5 <= scz + sw / 2; k++) tick((k / 5).toFixed(1), ((scz - k / 5) / sw + 0.5) * SW - 10, SH - 16);
+  for (let k = 1; k / 5 <= scy + sh / 2; k++) tick((k / 5).toFixed(1), 2, (0.5 - (k / 5 - scy) / sh) * SH - 8);
+  // plan section: everything above the eye removed (nose up, car's left on the left)
+  const TW = 700, TH = 640, tw = 2.0, th = tw * TH / TW, tcz = ez + 0.35;
+  const tc = new THREE.OrthographicCamera(-tw / 2, tw / 2, th / 2, -th / 2, 0.1, 100); tc.position.set(0, 30, tcz); tc.up.set(0, 0, 1); tc.lookAt(0, 0, tcz);
+  tc.userData.clip = [new THREE.Plane(new THREE.Vector3(0, -1, 0), ey + 0.03)]; tc.userData.grid = tgrid; tgrid.position.y = ey + 0.028;
+  views.push([`plan below y=${(ey + 0.03).toFixed(2)} (grid 0.1 m, nose up)`, tc, false, [SW, 0, TW, TH]]);
+  for (let k = -4; k <= 4; k++) tick((k / 5).toFixed(1), SW + (0.5 - (k / 5) / tw) * TW - 10, SH - 16);
+  for (let k = Math.ceil((tcz - th / 2) * 5); k / 5 <= tcz + th / 2; k++) tick((k / 5).toFixed(1), SW + 2, (0.5 - (k / 5 - tcz) / th) * TH - 8);
+  // the game's attached cameras (camera.ts: cockpit fov 62 pitch -0.075, hood fov 64 pitch -0.02, near 0.08)
+  const gc = (p, pitch, fov) => { const c = new THREE.PerspectiveCamera(fov, 16 / 9, 0.08, 300); c.position.fromArray(p); c.lookAt(p[0], p[1] - Math.tan(pitch), p[2] + 1); return c; };
+  const BW = 782, BH = H - SH;
+  views.push([`cockpit cam · eye ${e.eye}`, gc(e.eye, 0.075, 62), false, [0, SH, BW, BH]]);
+  views.push([`hood cam · hood ${e.hood}`, gc(e.hood, 0.02, 64), false, [BW, SH, BW, BH]]);
+  // head-sized rings around the eye and small markers
+  for (const rot of ['y', 'x']) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.003, 6, 48), new THREE.MeshBasicMaterial({ color: 0xffee00, depthTest: false, transparent: true })); r.rotation[rot] = Math.PI / 2; r.position.set(ex, ey, ez); r.renderOrder = 11; mk.add(r); }
+  mk.children.forEach(o => { if (o.geometry.type === 'SphereGeometry') o.scale.setScalar(0.45); });
+}
+if (qs.get('view') === 'ends') { // lamp sheet: rear and front elevations with a 0.1 m grid, plus the two 3/4 views
+  views.length = 0;
+  const EW = 900, EH = 540, eh = Math.max(1.35, size.y + 0.15), ew = eh * EW / EH, ecy = eh / 2 - 0.05;
+  const tick = (t, x, y) => { const d = label(t, x, y); d.style.padding = '0 2px'; d.style.fontSize = '11px'; d.style.background = '#0008'; };
+  const zg = new THREE.GridHelper(10, 100, 0xffffff, 0xffffff); zg.rotation.x = Math.PI / 2; zg.material.opacity = 0.3; zg.material.transparent = true; zg.material.depthTest = false; zg.renderOrder = 9; scene.add(zg); zg.visible = false;
+  const rc = new THREE.OrthographicCamera(-ew / 2, ew / 2, eh / 2, -eh / 2, 0.1, 100); rc.position.set(0, ecy, -30); rc.lookAt(0, ecy, 0); rc.userData.grid = zg;
+  const fc = new THREE.OrthographicCamera(-ew / 2, ew / 2, eh / 2, -eh / 2, 0.1, 100); fc.position.set(0, ecy, 30); fc.lookAt(0, ecy, 0); fc.userData.grid = zg;
+  views.push(['rear (car left on left; grid 0.1 m)', rc, false, [0, 0, EW, EH]]);
+  views.push(['front (car left on right; grid 0.1 m)', fc, false, [EW, 0, EW, EH]]);
+  for (let k = -6; k <= 6; k++) { tick((k / 5).toFixed(1), (0.5 - (k / 5) / ew) * EW - 10, EH - 16); tick((k / 5).toFixed(1), EW + (0.5 + (k / 5) / ew) * EW - 10, EH - 16); }
+  for (let k = 1; k / 5 <= ecy + eh / 2; k++) tick((k / 5).toFixed(1), 2, (0.5 - (k / 5 - ecy) / eh) * EH - 8);
+  { const c = new THREE.PerspectiveCamera(30, EW / EH, 0.05, 200); c.position.set(-L * 0.75, Hh * 1.05 + 0.3, -L * 1.2); c.lookAt(0, Hh * 0.38, 0); views.push(['rear 3/4', c, false, [0, EH, EW, EH]]); }
+  { const c = new THREE.PerspectiveCamera(30, EW / EH, 0.05, 200); c.position.set(L * 0.75, Hh * 1.05 + 0.3, L * 1.2); c.lookAt(0, Hh * 0.38, 0); views.push(['front 3/4', c, false, [EW, EH, EW, EH]]); }
+  mk.children.forEach(o => { o.visible = false; });
+  for (const p of e.tailPoints || []) { const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.012), new THREE.MeshBasicMaterial({ color: 0x00ff00, depthTest: false, transparent: true })); s2.position.fromArray(p); s2.renderOrder = 12; mk.add(s2); }
+}
+if (qs.get('cam')) { // free camera: cam=x,y,z&look=x,y,z&fov=30 (one full-size view)
+  const p = qs.get('cam').split(',').map(Number), l = (qs.get('look') || '0,0.4,0').split(',').map(Number);
+  const c = new THREE.PerspectiveCamera(+(qs.get('fov') || 30), W / H, 0.02, 200); c.position.set(p[0], p[1], p[2]); c.lookAt(l[0], l[1], l[2]);
+  views.length = 0; views.push([`cam ${p} -> ${l}`, c, true]);
+}
+if (qs.get('view') === 'front34big') { views.length = 0; const c = new THREE.PerspectiveCamera(30, W / H, 0.05, 200); c.position.set(L * 0.9, Hh * 1.2 + 0.5, L * 1.2); c.lookAt(0, Hh * 0.4, 0); views.push(['front 3/4', c, true]); }
+
+const draw = () => {
+  renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.setClearColor(0x1c2126); renderer.clear();
+  views.forEach(([name, cam, full, rect], i) => {
+    const [x, y, w, h] = rect || (full ? [0, 0, W, H] : [(i % COLS) * VW, Math.floor(i / COLS) * VH, VW, VH]);
+    if (cam.isPerspectiveCamera) { cam.aspect = w / h; cam.updateProjectionMatrix(); }
+    mk.visible = !/^(cockpit|hood cam)/.test(name);
+    renderer.clippingPlanes = cam.userData.clip || [];
+    sgrid.visible = !!cam.userData.clip && (cam.userData.grid || sgrid) === sgrid; tgrid.visible = cam.userData.grid === tgrid; scene.traverse(o => { if (o.isGridHelper && o !== grid && o !== sgrid && o !== tgrid) o.visible = cam.userData.grid === o; });
+    renderer.setViewport(x, H - y - h, w, h); renderer.setScissor(x, H - y - h, w, h);
+    renderer.render(scene, cam);
+  });
+};
+draw();
+views.forEach(([name, , full, rect], i) => label(name, (rect ? rect[0] : full ? 0 : (i % COLS) * VW) + 4, (rect ? rect[1] : full ? 0 : Math.floor(i / COLS) * VH) + (i === 0 ? 26 : 4)));
+const t = label(`${e.id}${debug ? ' [debug]' : ''} · ${e.identity || ''} · ${size.x.toFixed(2)} × ${size.y.toFixed(2)} × ${size.z.toFixed(2)} m · wb ${e.wheelbase} · ${Math.round(stats.tris)} tris · ${(e.bytes / 1e6).toFixed(2)} MB` +
+  (debug ? '\nmagenta paint · cyan head · red tail · green glass · orange spinning wheel parts · blue hubs' : ''), 0, 0); t.id = 'title';
+await new Promise(r => setTimeout(r, 300)); draw();
+window.__mats = [...mats];
+// material stack along a ray (car space), nearest first: used by preview/ray.mjs to find what a lamp or panel is made of
+window.__ray = (o, d, n = 10) => { const rc = new THREE.Raycaster(new THREE.Vector3(...o), new THREE.Vector3(...d).normalize()); const seen = new Set(); return rc.intersectObject(car, true).filter(h => { const k = h.object.material.name + '|' + h.distance.toFixed(2); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, n).map(h => { const m = h.object.material; let g = ''; let p = h.object; while (p) { if (/^(wheel|hub)_/.test(p.name)) { g = p.name; break; } p = p.parent; } return { mat: m.name, grp: g, d: +h.distance.toFixed(3), p: h.point.toArray().map(v => +v.toFixed(3)), alpha: m.transparent ? +m.opacity.toFixed(2) : 1, col: '#' + m.color.getHexString(), em: m.emissive ? '#' + m.emissive.getHexString() : '', map: !!m.map }; }); };
+window.__done = true;
+</script>
+</body>
+</html>
