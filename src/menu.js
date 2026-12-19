@@ -7,6 +7,7 @@ import {apertures,focusLabels,cabinFocus} from './lens.js'
 import {interiorFirst,limitView,photoCount,photoLabels,photoView} from './photo-views.js'
 import {OrbitGesture} from './orbit.js'
 import {lookouts} from './lookouts.js'
+import {maps,mapIndex,currentMap,chooseMap,desert,winter,alpine,bestKey} from './map.js'
 import {sections,LENGTH,STAGE,bridges,tunnels,altitude,clamp,timeStr,finishName} from './route.js'
 import {lineup,colours} from './motor.js'
 import {garage,optionsFor,defaultDesign} from './garage.js'
@@ -183,7 +184,7 @@ export class Menu {
   build(){
     const {state:s,prefs:p}=this.app
     const event=s.racing||s.competing
-    const labelsMap={lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
+    const labelsMap={maps:'Map',lobby:'Private drive',duoFinish:finishName,exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
     const km=km=>(km*(p.imperial?.621371:1)).toFixed(1)+(p.imperial?' mi':' km')
     const entry=garage[s.slot]??garage[0],car=entry.spec
     const mark=this.app.journey.option(s)
@@ -196,7 +197,7 @@ export class Menu {
       const challenge=s.competing?row('standings','Standings','chequers',s.race.place+' / '+s.race.total)+row('endRace','Leave race','road'):
         (s.racing?'':row('race','Road race','chequers'))+row('trial',s.racing?'Leave time trial':'Time trial','timer')
       body='<nav>'+row('resume','Resume','resume')+(event&&s.started?'':row('garage','Change car','car'))+
-        (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+bookmark+row('route','Route map','pin')+challenge+times+
+        (!event&&alpine&&this.app.duo.online?row('lobby','Private drive','duo'):'')+bookmark+row('route','Route map','pin')+row('maps','Change map','road',currentMap.name)+challenge+times+
         row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+'</nav>'
       if(s.pair){
         const t=s.pair.peer
@@ -218,7 +219,7 @@ export class Menu {
     }
     if(this.page==='duoFinish'||this.page==='exitPair'){
       const done=this.page==='duoFinish'
-      body='<div class="stack"><p class="driveNote">'+(done?'You reached the lighthouse. Stay connected while the other car finishes, or end the drive for both cars.':'Both drivers will return to solo mode.')+'</p>'+
+      body='<div class="stack"><p class="driveNote">'+(done?''+(winter?'You reached the frozen lake.':desert?'You reached the old well.':'You reached the lighthouse.')+' Stay connected while the other car finishes, or end the drive for both cars.':'Both drivers will return to solo mode.')+'</p>'+
         (done?'':row('resume','Keep driving','resume'))+row('duo-leave','End for both','close')+'</div>'
       footer=done?'':backHint
     }
@@ -268,14 +269,20 @@ export class Menu {
       footer=hints(['decrease','Prev','←'],['increase','Next','→'],['front','Rotate','C'],['back','Done','Esc'])
     }
     if(this.page==='route'){
-      body='<div class="stack"><div class="kicker">Passo Sera &nbsp; / &nbsp; '+km(24)+'</div><canvas id="routeMap" width="932" height="224"></canvas>'+bookmark+
+      body='<div class="stack"><div class="kicker">'+currentMap.name+' &nbsp; / &nbsp; '+km(24)+'</div><canvas id="routeMap" width="932" height="224"></canvas>'+bookmark+
        (event?'':row('lookouts','Scenic starts','view',icon('arrow',15)))+
        sections.map((v,i)=>row('sector-'+i,v.name,'#0'+(i+1),km(i*4))).join('')+
        '<p class="detail">'+(event?'Finish or leave the event to start from a different section.':'Choose a section to start a new drive there.')+'</p></div>'
       footer=backHint
     }
+    if(this.page==='maps'){
+      body='<div class="stack">'+maps.map((m,i)=>row('map-'+i,m.name+' &nbsp;·&nbsp; '+m.label,'#0'+(i+1),i===mapIndex?'Current':icon('arrow',15))+
+        '<p class="detail">'+m.detail+'</p>').join('')+
+        '<p class="detail">'+(event?'Finish or leave the event to change maps.':'Changing maps reloads the game. Your car, paint and settings stay the same.')+'</p></div>'
+      footer=backHint
+    }
     if(this.page==='lookouts'){
-      body='<div class="stack"><div class="kicker">Passo Sera &nbsp; / &nbsp; '+km(24)+'</div>'+
+      body='<div class="stack"><div class="kicker">'+currentMap.name+' &nbsp; / &nbsp; '+km(24)+'</div>'+
         lookouts.map(({d,name},i)=>row('site-'+i,name,'#'+String(i+1).padStart(2,'0'),km(d/1000))).join('')+'</div>'
       footer=backHint
     }
@@ -286,8 +293,8 @@ export class Menu {
       footer=backHint
     }
     if(this.page==='race'){
-      body='<div class="stack"><div class="kicker">Passo Sera &nbsp; / &nbsp; '+km(24)+'</div><div class="subhead">Six cars to '+finishName+'</div>'+
-        '<div class="detail">Start on throttle. The first car across the line wins. Watch for wet braking zones and slower cars in the tunnels.</div>'+
+      body='<div class="stack"><div class="kicker">'+currentMap.name+' &nbsp; / &nbsp; '+km(24)+'</div><div class="subhead">Six cars to '+finishName+'</div>'+
+        '<div class="detail">Start on throttle. The first car across the line wins. '+(winter?'Watch for slush in the bends and slower cars between the lakes.':desert?'Watch for sand at the kerbs and slower cars on the long straights.':'Watch for wet braking zones and slower cars in the tunnels.')+'</div>'+
         raceTable(s,p)+row('raceNow','Start race','chequers')+adjust('set-difficulty','Difficulty',difficultyNames[p.difficulty])+row('back','Back','left')+'</div>'
       footer=backHint
     }
@@ -308,7 +315,7 @@ export class Menu {
       const line=this.app.trial.target(p.rival)
       const rival=line===this.app.trial.best&&line?'Best ghost':line?(p.rival===0?'Auto':'Pace car'):'Off'
       body='<div class="stack"><div class="subhead">'+message[0]+'</div><div class="detail">'+message[1]+'</div>'+
-        (this.page==='trial'?stats([['Personal best',p.best?timeStr(p.best):'—']]):'<br>')+
+        (this.page==='trial'?stats([['Personal best',p[bestKey]?timeStr(p[bestKey]):'—']]):'<br>')+
         row(message[3],message[2],'resume')+(this.page==='trial'?adjust('set-rival','Rival',rival+(line?' · '+timeStr(line.duration):'')):'')+row('back','Back','left')+'</div>'
       footer=backHint
     }
@@ -411,8 +418,9 @@ export class Menu {
       await app.duo.act(name.slice(4),step)
       return
     }
-    if(name==='lobby'&&(event||s.pair||!app.duo.online))return
-    if(s.pair&&['set-traffic','set-sky','set-weather','set-cinematic','set-rival','garage','route','race','trial','restart','restartNow'].includes(name))return
+    // Private drives exchange positions on Passo Sera only.
+    if(name==='lobby'&&(event||s.pair||!alpine||!app.duo.online))return
+    if(s.pair&&['maps','set-traffic','set-sky','set-weather','set-cinematic','set-rival','garage','route','race','trial','restart','restartNow'].includes(name))return
     if(name==='select'){
       if(this.items[this.index])this.act(this.items[this.index].dataset.action,step)
       return
@@ -511,6 +519,18 @@ export class Menu {
       // A swatch on a glTF car in its factory colours switches to custom paint.
       if(garage[s.slot]?.glb&&p.designs[s.slot][0]===0)p.designs[s.slot][0]=1
       app.setPaint();this.build();return
+    }
+    if(name.startsWith('map-')){
+      const m=maps[Number(name.slice(4))]
+      if(!m||event||s.pair)return
+      if(m.id===currentMap.id){this.back();return}
+      this.busy=true
+      const end=this.root.querySelector('[data-action="'+name+'"] .end')
+      if(end)end.textContent='Loading…'
+      app.journey?.checkpoint?.(s,true)
+      app.save?.()
+      chooseMap(m.id)
+      return
     }
     if(name.startsWith('site-')){
       const i=Number(name.slice(5))

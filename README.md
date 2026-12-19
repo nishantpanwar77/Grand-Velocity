@@ -1,6 +1,6 @@
 # Grand Velocity
 
-A browser driving game on a 24 km Alpine pass road, rendered in WebGL 2 with three.js and played in landscape. It runs at 60 fps on a laptop RTX 3050 Ti at 1280×720.
+A browser driving game on three 24 km roads: the Alpine pass Passo Sera, the desert highway Mesa Seca and the winter road Col Blanc. It is rendered in WebGL 2 with three.js and played in landscape. It runs at 60 fps on a laptop RTX 3050 Ti at 1280×720.
 
 The world, renderer, physics, synthesized audio and the three Strada cars come from
 [**Strada**](https://github.com/Leonxlnx/Strada) by Leonxlnx and the Strada contributors, used under the MIT licence (see `LICENSE`).
@@ -12,7 +12,9 @@ Grand Velocity adds the following on top:
 ![Lago di Sera](public/media/Grand%20Velocity%20-%20Lago%20di%20Sera%20-%201797602310575.png)
 ![Lago di Sera](public/media/Grand%20Velocity%20-%20Lago%20di%20Sera%20-%201797609055794.png)
 ![Lago di Sera](public/media/Grand%20Velocity%20-%20Lago%20di%20Sera%20-%201797609441868.png)
+![Lago di Sera](public/media/Grand%20Velocity%20-%20Lac%20Bleu%20-%201797674067903.png)
 
+- **Two more maps.** Mesa Seca, a desert highway with cacti, sand houses, mesas and windmills, and Col Blanc, a snowy mountain road with snow-laden forest, Christmas trees, frozen lakes, castles, cabins and igloos. See [Maps](#maps) below.
 - **24 more cars,** listed under [Cars](#cars) below. These are the glTF models from `vehicles/`, served from `public/models/cars/`, and you pick them in Pause → Change car. Each one is drawn with Strada's own lighting: shadow-mapped sun, sky bounce, the reflection probe and haze. Each also drives on its own power, weight, gearing, grip and drivetrain. The details are in `src/garage.js`, `src/glb-car.js` and `src/garage-cars.js`.
 - **Recorded engine sounds.** These are V12, V10, twin-turbo V8, flat-six and supercharged V8 packs in `public/audio/engines/`. The AMG GT3 and the classic Challenger borrow the V8 pack, and the M4 and GT-R borrow the flat-six. The formula car, the Dacia 1300 and the rickshaw use Strada's synthesized engine. The code is in `src/engine-packs.js`.
 - **Drift mode.** Press **G**, or pick Settings → Handling → Drift. The rear loosens under power, stability control backs off, and slides score points. Points chain while you keep sliding, and the multiplier grows up to ×5. A chain is banked once you straighten up, and contact loses it. The code is in `src/drift.js` and `src/chassis.js`.
@@ -53,6 +55,59 @@ Strada's own three cars, the Corsa 6S, Falco R and Strale 82, open the garage. G
 
 The first three share one SVJ model in different builds. The figures are the in-game tune from `src/garage-cars.js`.
 
+## Maps
+
+Switch maps in Pause → Change map. The game reloads, then starts on the chosen road, and it remembers your choice for the next visit. You can also open the game with `?map=sera`, `?map=desert` or `?map=winter` in the address bar.
+
+| Map | Road | What you see |
+|---|---|---|
+| **Passo Sera** | 24 km Alpine pass | Strada's world: lake, forests, villages, tunnels, bridges, snowy peaks |
+| **Mesa Seca** | 24 km desert highway | Sand dunes, cacti, adobe sand houses, red mesas, windmills, a dry sky |
+| **Col Blanc** | 24 km winter mountain road | Snow-laden firs, birches, oaks and maples, Christmas trees, frozen lakes, snowy hills and mountains, ice and stone castles, cabins, snow and ice igloos, snowmen, snowfall |
+
+**Mesa Seca in detail.** The road runs from Puerta del Sol to Pozo Viejo in six sections. It has long straights, sweeping bends, a few tight S-bends and gentle grades.
+
+- **Cacti** line the roadside and carry on to the horizon:
+  - saguaros (from young armless stems to big four-armed ones)
+  - organ pipes, barrel cactus, prickly pear with red fruit
+  - desert scrub and boulders
+
+  Far plants use simpler models, so the desert stays full without slowing the game.
+- **Sand houses** come in six adobe designs: flat roofs with parapets, beams, painted window trim, ladders, shaded porches, clay pots, chimneys, a second storey on some, and a water tank on one. They sit in seven hamlets (Rancho Alegre, Casas del Pozo, Los Adobes, Adobe row, San Isidro, Agua Dulce, La Posada), with farmsteads scattered along the rest of the road. Each faces the road on a levelled yard. You can see them on the minimap.
+- **Placement is random but fixed.** Every 80 m piece of road scatters its own cacti, rocks and houses from a fixed seed. So the road looks random, but every drive is the same, and houses never land on the road or inside each other.
+- Each hamlet has a windmill with a turning fan. Red mesas, buttes and rock spires stand on both horizons.
+- The default weather (Changing) stays dry on Mesa Seca. Picking Rain or After rain in the settings still wets the road.
+
+**Col Blanc in detail.** The road runs from Les Sapins to the finish at Lac Polaire in six sections: Les Sapins, Lac Bleu, Saint Nicolas, Pic Blanc, Combe des Ours and Lac des Etoiles. It winds more than the desert road. It climbs from about 50 m to 220 m at Pic Blanc, then drops into the igloo hollow and down to the lakes.
+
+- **Trees** are the same realistic models as Passo Sera's forest: mostly firs, with birches, oaks, maples and cypresses on the valley floor. Heavy snow loads the top of every branch and crown and is plastered up the windward side of the trunks. Dark needles still show underneath. Snowy shrubs and boulders line the verge.
+
+  The woods alternate with open snowfields. Every few hundred metres a glade clears one side of the road, and now and then both sides, so the snowy hills and peaks show. About 45% of the road has an open side. The trees thin out high on the mountain walls, which turn to bare rock. Far trees are flat tree-line sprites that carry the same snow.
+- **Christmas trees** are snowy firs with baubles, a spiral of twinkling lights and a glowing star. Every hamlet has a big one, there is a pair at the start and at the finish, and more stand beside the road at random (92 in all).
+- **Lakes.** 22 frozen lakes sit beside the road and farther out, up to about 260 m away. They have clear blue ice with cracks and snow drifts; the bigger ones keep dark open water that reflects the sky and the mountains. Each lake sits in its own hollow and shows on the minimap.
+- **Snowy mountains.** Mountain walls rise on both sides and open into wide valleys. Snow-covered ranges fill the skyline, and a snowfield with dark woods and frozen lakes runs to the horizon.
+- **Houses** are snow-roofed cabins in six designs: a log cabin, an A-frame chalet with a glass front, a two-storey chalet with a balcony, a red Nordic cottage, a small sauna hut and a barn. They have lit windows, chimneys, woodpiles, snow banked against the walls and, on some, coloured lights along the eaves. They stand in seven hamlets (Chalets du Lac, Hameau des Pins, Saint Nicolas, Les Granges, Refuge du Pic, Les Etoiles, Bout du Monde), and single cabins or small groups of two or three stand between them (170 homes in all). Snowmen stand in some front yards.
+- **Igloos** are built from snow blocks or from clear blue ice, with an entrance tunnel turned toward the road; some have a lantern glowing in the doorway, and the ice ones glow from inside. There is a camp of them in Combe des Ours (Camp des Igloos), a ring of ice igloos at the foot of each ice castle, and small groups out on the snowfields along the road (90 igloos, 35 of them ice).
+- **Castles.** Four castles stand off the road in open meadows, so you see them on the approach:
+
+  | Castle | Where | Built of |
+  |---|---|---|
+  | Chateau de Glace | Lac Bleu, left | Ice: blue-white towers with spires and flags, lit from inside |
+  | Chateau des Neiges | Saint Nicolas, right | Stone: snow on the battlements and roofs, warm lit windows |
+  | Fort de Givre | Combe des Ours, right | Ice: a smaller fort |
+  | Palais des Etoiles | Lac des Etoiles, left | Ice: the great palace above the starlit lakes |
+
+  Each has curtain walls with battlements, a gate between towers, corner towers, a keep and a tall central tower. Their names are in the scenic-start list.
+- **Placement is random but fixed,** as on Mesa Seca. Trees, bushes, rocks and the roadside Christmas trees are scattered per 80 m of road from a fixed seed. Cabins, igloos, castles and lakes never overlap each other or the road.
+- **Weather.** The default (Changing) gives bright, cold spells between three snow showers, and slush keeps the road damp. Rain in the settings becomes heavy snow. Snowflakes drift and sway, and stretch into streaks at speed.
+- The road has kerbs on both sides, ploughed snow banks and orange-and-white snow poles all the way.
+
+Best times and time-trial ghosts are kept separately for each map. Private drives (two-player) are Passo Sera only. The pace-car ghost runs on Passo Sera only.
+
+The desert code is in `src/map.js` (map choice), `src/desert.js` (the plants, houses, mesas, windmills and their shader) and `src/desert-sites.js` (hamlets and house plots). `src/route.js` holds the desert road and terrain. `tests/desert.test.js` checks the road, the terrain and the house plots.
+
+The winter code is in `src/winter.js` (Christmas decorations, cabins, igloos, castles, snowmen, lakes and their shaders), `src/winter-sites.js` (hamlets, cabin plots, igloo camps and castles), `src/winter-grove.js` (the forest, glades, rocks and shrubs, in the records Strada's forest uses) and `src/winter-trees.js` (where the Christmas trees stand). The snow on the trees is in `src/vegetation.js`. `src/route.js` holds the winter road, the terrain and the lakes. `src/scenery-kit.js` holds the mesh builders and chunk streaming that both new maps share. Snowfall reuses the rain in `src/weather.js`. `tests/winter.test.js` checks the road, the terrain, the lakes, the forest and the building plots.
+
 ## Run it
 
 ```bash
@@ -60,7 +115,7 @@ npm install
 npm run dev      # http://127.0.0.1:5173
 npm run build    # production build in dist/
 npm run preview  # serve dist/
-npm test         # Strada's 400 unit tests
+npm test         # 412 unit tests (Strada's 400 + the desert and winter map checks)
 ```
 
 ## Controls
@@ -79,7 +134,7 @@ npm test         # Strada's 400 unit tests
 | R | Recover / repair |
 | V | Cruise |
 | P | Photo mode |
-| Esc | Pause menu: garage, race, time trial, settings |
+| Esc | Pause menu: garage, map, race, time trial, settings |
 
 Gamepads and touch controls work too (from Strada).
 

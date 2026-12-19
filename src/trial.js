@@ -1,11 +1,13 @@
 import {LENGTH,clamp,mix} from './route.js'
 import {binary} from './asset.js'
+import {alpine,mapId} from './map.js'
 
 // One personal best across all three cars. A 13 minute drive takes roughly
 // 150 KiB before base64 encoding. Long runs compact in place, keeping a hard
 // cap even when someone leaves their car parked with the timer running.
 const MAGIC=0x31524153,HEADER=16,SIZE=16,CAP=32768,STEP=1/12
-const storageKey='strada-passo-sera-ghost-1'
+// Each map keeps its own best ghost. The pace car was recorded on the pass.
+const storageKey={sera:'strada-passo-sera-ghost-1',desert:'grand-velocity-mesa-seca-ghost-1',winter:'grand-velocity-col-blanc-ghost-1'}[mapId]
 function hash(view){
   const u=new Uint8Array(view.buffer,view.byteOffset,view.byteLength)
   let h=0x811c9dc5
@@ -154,7 +156,7 @@ export class GhostLine{
 
 export class Trial{
   async prepare(expected,offline=false){
-    try{
+    if(alpine)try{
       const data=await binary('./models/pace.bin')
       if(data.ok)this.pace=new GhostLine(new Uint8Array(await data.arrayBuffer()))
     }catch{ /* Timing is still available without a rival. */ }

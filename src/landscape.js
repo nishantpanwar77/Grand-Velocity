@@ -3,6 +3,7 @@ import {scatter} from './scatter.js'
 import {roadData} from './road.js'
 import {soilTile,casters} from './soil.js'
 import {CHUNK} from './route.js'
+import {workerName} from './map.js'
 
 // A single worker for both the roadway and its vegetation. One packet in
 // flight keeps the queue bounded when drivers jump between distant sectors.
@@ -13,7 +14,7 @@ export class Landscape {
   constructor(){
     try{
       const SceneryWorker=WorkerModule.default
-      this.worker=typeof Worker==='function'?new SceneryWorker():null
+      this.worker=typeof Worker==='function'?new SceneryWorker({name:workerName}):null
       if(!this.worker)return
       this.worker.onmessage=({data:{kind,index,data}})=>{
         this.busy=false

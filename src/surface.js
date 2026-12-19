@@ -271,6 +271,8 @@ void main(){
   float alpine=highPass(P);
   if(passId>.5){
     vec3 hill=mix(vec3(.293,.269,.221),vec3(.204,.238,.084),smoothstep(.142,.862,n.y));
+    if(desert>.5)hill=mix(vec3(.5,.32,.22),vec3(.62,.49,.35),smoothstep(.45,.85,n.y));
+    if(winter>.5)hill=mix(vec3(.3,.31,.33),vec3(.8,.84,.89),smoothstep(.5,.78,n.y));
     float small=texture2D(fields,P.xz*.17).r;
     hill*=.83+.294*small;
     if(alpine>.04)hill=mix(hill,firn(small,.52),snowDepth(P,n,alpine,small,paint.r));
@@ -365,6 +367,33 @@ void main(){
   float duffAmount=sat(forest*(.417+.52*m+.291*litter)+.307*moss-.391*crease-.257*wall+.566*colony);
   float weight=(1.-smoothstep(10.,27.,dist))*(.943-.197*m)*(1.-.625*wall);
   duff(col,micro,P,n,r,large,seam,dist,duffAmount,weight);
+  if(desert>.5){
+    // Mesa Seca: pale wind-blown sand on the flats, coarse red grit in the
+    // swales and fans, and bare sandstone where the ground steepens. The
+    // shoulder is packed gravel, darkened by traffic.
+    float grain=large.r*.55+stone.a*.3+rock.b*.15;
+    vec3 sandy=mix(vec3(.65,.51,.35),vec3(.77,.62,.44),smoothstep(.32,.74,grain));
+    vec3 grit=mix(vec3(.47,.33,.24),vec3(.58,.43,.31),rock.a);
+    vec3 sandstone=mix(vec3(.5,.3,.2),vec3(.67,.45,.31),stone.b)*(1.-.24*strata-.12*channel);
+    float coarse=smoothstep(.46,.8,large.g*.6+flint.a*.4);
+    vec3 dry=mix(sandy,grit,coarse*.62);
+    dry=mix(dry,sandstone,smoothstep(.25,.7,wall));
+    dry*=.93+.26*detail+.34*fine;
+    float shoulderBand=1.-smoothstep(4.7,6.6,abs(coord.x));
+    dry=mix(dry,vec3(.43,.36,.29)*(.86+.3*flint.b),shoulderBand*.72);
+    col=mix(dry,dry*vec3(.78,.74,.7),crease*.5);
+  }
+  if(winter>.5){
+    // Col Blanc: wind-packed snow everywhere it can lie, grey rock where
+    // the slopes are too steep to hold it, and ploughed slush and grit
+    // along the shoulder. The snow itself is shaded by firn() below.
+    float bare=smoothstep(.3,.62,wall)*smoothstep(.28,.55,1.-n.y+.25*(rock.a-.5));
+    vec3 bareRock=vec3(.25,.26,.28)*(.72+.6*stone.b+.3*detail)*(1.-.2*strata);
+    float shoulderBand=1.-smoothstep(4.65,6.3,abs(coord.x));
+    vec3 slush=mix(vec3(.4,.41,.43),vec3(.6,.62,.65),flint.b)*(.86+.3*detail+.2*fine);
+    col=mix(bareRock,slush,shoulderBand);
+    snow=(1.-bare)*(1.-.82*shoulderBand*smoothstep(.35,.6,flint.a*.6+large.g*.4+.15));
+  }
   col=mix(col,firn(rock.b,sh),snow);
   micro-=n*dot(micro,n);
   n=normalize(n+micro*(1.036-.751*snow));
@@ -374,6 +403,11 @@ void main(){
   col*=1.-min(.562,.49*concavity)*(1.-.39*snow);
   float glimmer=pow(sat(dot(n,safeNorm(sun+r))),32.);
   col+=keyLight*(sh*dampStone*glimmer*(.021+.155*ravine)*(1.-m*.71)*(1.-snow));
+  if(winter>.5){
+    // Ice crystals catch the sun close to the car.
+    float spark=texture2D(fields,P.xz*2.7+P.y*.4).r*texture2D(fields,P.zx*1.9).g;
+    col+=keyLight*sh*snow*smoothstep(.5,.62,spark)*(1.-smoothstep(12.,38.,dist))*.55;
+  }
   if(reach>.68)col=mix(col,highlandColour(P,normalize(N)),smoothstep(.68,.837,reach));
   gl_FragColor=vec4(aerial(col,P),1.);
 }`

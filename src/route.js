@@ -1,9 +1,26 @@
 import {Vector3, MathUtils} from 'three'
+import {desert,winter,alpine} from './map.js'
+import {padAt} from './desert-sites.js'
+import {padAt as snowPad,homes as cabins,igloos,castles} from './winter-sites.js'
 export const {clamp,lerp}=MathUtils
 export const mix=lerp
 export const TAU=Math.PI*2
 export const LENGTH=24000, STAGE=4000, CHUNK=80, PAVE=4.25, RAIL=4.68
-export const sections=[
+export const sections=winter?[
+  {name:'Les Sapins',label:'Fir woods',start:0},
+  {name:'Lac Bleu',label:'Frozen lakes',start:4000},
+  {name:'Saint Nicolas',label:'Christmas village',start:8000},
+  {name:'Pic Blanc',label:'White peak',start:12000},
+  {name:'Combe des Ours',label:'Igloo camp',start:16000},
+  {name:'Lac des Etoiles',label:'Starlit lakes',start:20000}
+]:desert?[
+  {name:'Puerta del Sol',label:'Desert gate',start:0},
+  {name:'Llano Seco',label:'Dry plain',start:4000},
+  {name:'Los Adobes',label:'Sand houses',start:8000},
+  {name:'Roca Roja',label:'Red rock flats',start:12000},
+  {name:'Mesa Alta',label:'High mesa',start:16000},
+  {name:'Valle del Ocaso',label:'Sunset valley',start:20000}
+]:[
   {name:'Lago di Sera',label:'Lakeside',start:0},
   {name:'Bosco Verde',label:'Old forest',start:4000},
   {name:'San Luca',label:'The villages',start:8000},
@@ -11,12 +28,15 @@ export const sections=[
   {name:'Passo delle Aquile',label:'Mountain pass',start:16000},
   {name:'Costa d’Oro',label:'Sunset coast',start:20000}
 ]
-export const finishName='Punta Stella'
-export const tunnels=[[1472,1648],[5352,5512],[7112,7352],[10400,10560],[12912,13128],[14800,14944],[16312,16720],[19040,19144],[21136,21336],[22960,23152]]
-export const bridges=[[712,1032],[2896,3128],[5896,6080],[8936,9312],[11304,11576],[14104,14456],[17832,18144],[19712,19928],[20600,20976],[22520,22704],[23592,23792]]
-export const towns=[[2096,2392],[3248,3520],[7792,8544],[9632,9920],[10720,11112],[12128,12400],[15304,15648],[18640,18840],[21456,21920],[23232,23472]]
-export const creeks=[[3720,4676],[4968,5264]]
-export const forests=[[185,593],[1100,1440],[1730,1920],[2512,2776],[3696,5312],[5528,5856],[6224,7056],[7384,7624],[9440,9592],[11592,11960],[12600,12880],[13296,13904],[15016,15208],[15920,16200],[18360,18592],[19360,19648],[22064,22416]]
+export const finishName=winter?'Lac Polaire':desert?'Pozo Viejo':'Punta Stella'
+// Mesa Seca and Col Blanc are open roads: no tunnels, bridges, villages,
+// creeks or Strada forest. Their houses are scenery (desert-sites.js,
+// winter-sites.js), not towns with kerbed streets.
+export const tunnels=!alpine?[]:[[1472,1648],[5352,5512],[7112,7352],[10400,10560],[12912,13128],[14800,14944],[16312,16720],[19040,19144],[21136,21336],[22960,23152]]
+export const bridges=!alpine?[]:[[712,1032],[2896,3128],[5896,6080],[8936,9312],[11304,11576],[14104,14456],[17832,18144],[19712,19928],[20600,20976],[22520,22704],[23592,23792]]
+export const towns=!alpine?[]:[[2096,2392],[3248,3520],[7792,8544],[9632,9920],[10720,11112],[12128,12400],[15304,15648],[18640,18840],[21456,21920],[23232,23472]]
+export const creeks=!alpine?[]:[[3720,4676],[4968,5264]]
+export const forests=!alpine?[]:[[185,593],[1100,1440],[1730,1920],[2512,2776],[3696,5312],[5528,5856],[6224,7056],[7384,7624],[9440,9592],[11592,11960],[12600,12880],[13296,13904],[15016,15208],[15920,16200],[18360,18592],[19360,19648],[22064,22416]]
 export const ranges=(d,arr,pad=0)=>{
   for(let i=0;i<arr.length;i++){
     const a=arr[i]
@@ -74,7 +94,90 @@ function sampleSpline(points,d,i){
   return mix(y,t,f*f*(3-2*f))+f*(1-f)*((1-f)*m0-f*m1)
 }
 const initHeading=[[-1700,0],[-440,-.16],[-189,.31],[-76,-.028],[-12,-.009],[5,.007],[73,.395],[105,.48],[190,-.281],[235,-.336],[317,.385],[376,.416],[468,-.174],[552,-.465],[661,.199],[721,.192],[851,-.354],[999,-.196]]
+// The open roads (Mesa Seca, Col Blanc): straights joined by smooth bends.
+// Each bend eases in and out (zero curvature at both ends) and the heading
+// stays within ±0.6 rad, so the road always runs north and the terrain rows
+// never fold.
+const desertRoad={
+  seed:0x3e5d17,straight:[360,520,260,380,300,440],turn:[.14,.46],tightOdds:[.16,.2,.3,.36,.3,.34],
+  tight:[92,118],wide:[230,560],flick:.24,flickRadius:[150,260],
+  elev:{start:38,step:[430,640],jump:21,lo:24,hi:78},
+  // The familiar roll of a desert highway: long swells and short dips.
+  roll:d=>.95*Math.sin(.0157*d+1.1)+.52*Math.sin(.0411*d+.3)
+}
+// Col Blanc winds more and climbs higher, between frozen lakes and the
+// mountain walls, with shorter straights and more tight bends.
+const winterRoad={
+  seed:0x5a0f2b,straight:[250,210,300,190,230,260],turn:[.16,.42],tightOdds:[.3,.34,.28,.4,.42,.32],
+  tight:[104,110],wide:[210,430],flick:.3,flickRadius:[140,220],
+  // Climbs to Pic Blanc, drops into Combe des Ours, then down to the lakes.
+  elev:{start:62,step:[380,520],jump:22,lo:-24,hi:24,
+    trend:[[-1700,58],[0,62],[4000,84],[8000,118],[12000,172],[15200,226],[17600,196],[20000,184],[24000,142],[26500,140]]},
+  roll:d=>.6*Math.sin(.0143*d+.4)+.3*Math.sin(.039*d+1.3)
+}
+function openProfile(cfg){
+  const rng=random(cfg.seed)
+  const nodes=[[-pad-20,0],[-150,0],[90,0]]
+  let d=90,a=0
+  const push=(span,b)=>{d+=span;nodes.push([d,b]);a=b}
+  while(d<LENGTH+pad+60){
+    const sec=stageAt(d)
+    push(cfg.straight[sec]*(.4+rng()*1.3),a)
+    let turn=(rng()<.5?-1:1)*(cfg.turn[0]+rng()*cfg.turn[1])
+    if(Math.abs(a+turn)>.58)turn=-turn
+    const b=clamp(a+turn,-.6,.6)
+    const tight=rng()<cfg.tightOdds[sec]
+    const radius=tight?cfg.tight[0]+rng()*cfg.tight[1]:cfg.wide[0]+rng()*cfg.wide[1]
+    push(Math.max(70,Math.abs(b-a)*radius*1.5),b)
+    // Now and then the road flicks straight back the other way.
+    if(rng()<cfg.flick){
+      const c=clamp(-b*.35+(rng()-.5)*.2,-.6,.6)
+      push(Math.max(70,Math.abs(c-b)*(cfg.flickRadius[0]+rng()*cfg.flickRadius[1])*1.5),c)
+    }
+  }
+  const {start,step,jump,lo,hi:top,trend}=cfg.elev
+  const elev=[[-pad-20,start]]
+  // With a trend, the walk is an offset from it rather than the height.
+  const base=e=>{
+    if(!trend)return 0
+    let i=0
+    while(i<trend.length-2&&e>trend[i+1][0])i++
+    const [a,y0]=trend[i],[b,y1]=trend[i+1]
+    return mix(y0,y1,smooth(a,b,e))
+  }
+  for(let e=-pad-20,y=trend?0:start;e<LENGTH+pad+900;){
+    e+=step[0]+rng()*step[1]
+    y=clamp(y+(rng()-.5)*jump,lo,top)
+    elev.push([e,base(e)+y])
+  }
+  let gi=0,hi=0
+  for(let i=0;i<size;i++){
+    const d=i-pad
+    while(d>nodes[gi+1][0])gi++
+    while(d>elev[hi+1][0])hi++
+    const [d0,a0]=nodes[gi],[d1,a1]=nodes[gi+1]
+    A[i]=mix(a0,a1,smooth(d0,d1,d))
+    Y[i]=sampleSpline(elev,d,hi)+cfg.roll(d)
+  }
+}
 function buildPath(){
+  if(desert)openProfile(desertRoad)
+  else if(winter)openProfile(winterRoad)
+  else alpineProfile()
+  for(let i=1;i<size;i++){
+    const theta=(A[i-1]+A[i])*.5
+    const len=Math.sqrt(1-(Y[i]-Y[i-1])**2)
+    X[i]=X[i-1]+Math.sin(theta)*len;Z[i]=Z[i-1]-Math.cos(theta)*len
+  }
+  for(let i=1;i<size-1;i++){
+    S[i]=(Y[i+1]-Y[i-1])*.5
+    K[i]=(A[i+1]-A[i-1])*.5
+    B[i]=clamp((A[Math.min(size-1,i+15)]-A[Math.max(0,i-15)])*-.114,-.065,.065)
+  }
+  const ox=X[pad],oz=Z[pad]
+  for(let i=0;i<size;i++){X[i]-=ox;Z[i]-=oz}
+}
+function alpineProfile(){
   const nodes=initHeading.slice()
   const rng=random(0xd66e21)
   let d=999,a=-.196
@@ -97,19 +200,7 @@ function buildPath(){
     while(d>elevation[hi+1][0])hi++
     A[i]=sampleSpline(nodes,d,gi)
     Y[i]=sampleSpline(elevation,d,hi)+1.55*Math.sin(.019*d+.16)+.8*Math.sin(.0083*d+.51)+.117*Math.sin(d*.047)
-    if(i>0){
-      const theta=(A[i-1]+A[i])*.5
-      const len=Math.sqrt(1-(Y[i]-Y[i-1])**2)
-      X[i]=X[i-1]+Math.sin(theta)*len;Z[i]=Z[i-1]-Math.cos(theta)*len
-    }
   }
-  for(let i=1;i<size-1;i++){
-    S[i]=(Y[i+1]-Y[i-1])*.5
-    K[i]=(A[i+1]-A[i-1])*.5
-    B[i]=clamp((A[Math.min(size-1,i+15)]-A[Math.max(0,i-15)])*-.114,-.065,.065)
-  }
-  const ox=X[pad],oz=Z[pad]
-  for(let i=0;i<size;i++){X[i]-=ox;Z[i]-=oz}
 }
 buildPath()
 const get=(data,d)=>{const a=clamp(d+pad,1,size-3),i=Math.floor(a);return mix(data[i],data[i+1],a-i)}
@@ -136,7 +227,7 @@ export const creekHead=d=>altitude(d+1.538*Math.sin(.45*d)+.171*Math.sin(1.34*d)
 // Uneven banks left by the plough. Their height also controls the snow
 // coverage in the ground material. Keep the kerbs and bridge joints clear.
 export function drift(d,l){
-  if(d<16732||d>18344)return 0
+  if(!alpine||d<16732||d>18344)return 0
   const width=Math.abs(l)
   if(width<4.53||width>8.38)return 0
   const verge=smooth(4.53,5.25,width)*(1-smooth(5.41,8.38,width))
@@ -144,7 +235,116 @@ export function drift(d,l){
   const pile=noise(d*.056,Math.sign(l)*8+.047*width)+.313*noise(d*.311,l*.651)
   return (.023+.287*smooth(-.223,.794,pile))*line*verge
 }
+const dune=new Vector3()
+// Mesa Seca: a shallow swale beside each shoulder, a rolling sand floor with
+// cacti, then gravel fans and low ridges rising toward the ranges. House
+// pads are levelled (desert-sites.js).
+function desertHeight(d,l){
+  const a=Math.max(0,Math.abs(l)-PAVE)
+  const gradeBias=bank(d)*clamp(l,-32,32)
+  const {x,z}=sidePoint(d,l,0,dune)
+  const far=Math.abs(l)
+  const swale=-.42*smooth(.5,3.2,a)*(1-smooth(5.5,13,a))
+  const floor=1.9*noise(x*.0093,z*.0093)+.8*noise(x*.027+5.3,z*.027)+.24*noise(x*.093,z*.093+2.1)
+  const fan=smooth(110,430,far)*(8+23*smooth(-.35,.75,noise(x*.0021+3.7,z*.0021-1.2)))
+  const ridge=smooth(60,170,far)*Math.max(0,noise(x*.0068-4.1,z*.0068+8.3)-.16)*27
+  const pad=padAt(d,l)
+  const h=swale+smooth(4,26,a)*(floor+.62)*(1-.88*pad)+(fan+ridge)*(1-pad)
+  return altitude(d)+gradeBias-.038+smooth(0,.84,a)*h
+}
+// Col Blanc: plough banks along both shoulders, rolling snowfields with the
+// fir woods, then mountain walls that close in or open into wide valleys.
+// Cabin and igloo pads are levelled (winter-sites.js); lakes sit in their
+// own flattened hollows.
+const snowAt=new Vector3()
+function winterRaw(d,l){
+  const a=Math.max(0,Math.abs(l)-PAVE),far=Math.abs(l),side=l<0?-1:1
+  const gradeBias=bank(d)*clamp(l,-32,32)
+  const {x,z}=sidePoint(d,l,0,snowAt)
+  const berm=(.42+.3*noise(d*.09,side*31))*smooth(.6,1.8,a)*(1-smooth(2.8,5.4,a))
+  const ditch=-.3*smooth(4.6,7,a)*(1-smooth(9,16,a))
+  const floor=2.1*noise(x*.0081,z*.0081)+.85*noise(x*.023+5.3,z*.023)+.24*noise(x*.083,z*.083+2.1)
+  // 0 in an open valley, 1 where the mountain wall comes down to the road.
+  const wall=smooth(-.45,.55,noise(d*.00105+side*7.7,side*3.1))
+  const slope=smooth(60,450,far)*(16+118*wall)*(.75+.25*noise(x*.0031,z*.0031))
+  const crag=smooth(140,380,far)*Math.max(0,noise(x*.0059-4.1,z*.0059+8.3)-.1)*(18+30*wall)
+  const pad=snowPad(d,l)
+  const h=berm+ditch+smooth(5,26,a)*(floor+.9)*(1-.9*pad)+(slope+crag)*(1-pad)
+  return altitude(d)+gradeBias-.038+smooth(0,.84,a)*h
+}
+// Lakes are ellipses in route coordinates with a wavy shore. r is 1 near
+// the waterline; the water mesh (winter.js) reaches a little further and
+// hides under the bank.
+export const lakes=[]
+export function lakeRadius(k,d,l){
+  const u=(d-k.d)/k.rd,v=(l-k.l)/k.rl
+  const th=Math.atan2(v,u)
+  return Math.hypot(u,v)/(1+.14*Math.sin(2*th+k.ph[0])+.08*Math.sin(3*th+k.ph[1])+.04*Math.sin(5*th+k.ph[2]))
+}
+const lakeSpread=2.3,lakeLobe=1.26
+function lakeShape(k,h,d,l){
+  const r=lakeRadius(k,d,l)
+  if(r>=lakeSpread)return h
+  // Flatten a hollow around the water, but never near the road.
+  const w=(1-smooth(1.12,lakeSpread,r))*smooth(6,14,Math.abs(l))
+  h=mix(h,k.level+.5,w)
+  const bed=k.level-.4-k.depth*(1-smooth(0,.9,r))
+  return mix(bed,h,smooth(.82,1.12,r))
+}
+// Smallest normalised lake radius at a station: below 1 is open water.
+export function lakeAt(d,l){
+  let best=9
+  for(const k of lakes)if(d>k.lo&&d<k.hi)best=Math.min(best,lakeRadius(k,d,l))
+  return best
+}
+function winterHeight(d,l){
+  let h=winterRaw(d,l)
+  for(const k of lakes)if(d>k.lo&&d<k.hi)h=lakeShape(k,h,d,l)
+  return h
+}
+function placeLakes(){
+  const rng=random(0x1ce1a7)
+  const buildings=[...cabins,...igloos,...castles]
+  for(let d=380,tries=0;d<LENGTH+500;){
+    // A rejected site gets two more tries at the same station.
+    if(tries===0)d+=500+rng()*760
+    tries=(tries+1)%3
+    const near=rng()<.5,side=rng()<.5?-1:1
+    let rd,rl,l
+    if(near){
+      rd=40+rng()*55;rl=18+rng()*20
+      l=side*(10+1.45*rl+rng()*14)
+    }else{
+      const c=105+rng()*150
+      rd=100+rng()*160
+      rl=Math.min(50+rng()*90,(455-c)/(lakeLobe*1.15),(c-40)/(lakeLobe*1.15))
+      l=side*c
+    }
+    const k={d,l,rd,rl,ph:[rng()*TAU,rng()*TAU,rng()*TAU],depth:2.4+rng()*3.6,near}
+    const reach=lakeSpread*lakeLobe
+    k.lo=d-reach*rd;k.hi=d+reach*rd
+    // Keep clear of the start line, cabins, igloos and earlier lakes.
+    if(k.lo<60)continue
+    if(buildings.some(b=>Math.hypot((b.d-d)/rd,(b.l-l)/rl)<lakeLobe*1.3+b.r*2/Math.min(rd,rl)))continue
+    if(lakes.some(o=>Math.abs(o.d-d)<(o.rd+rd)*1.6&&Math.sign(o.l)===side))continue
+    let lowest=Infinity,highest=-Infinity
+    for(let i=0;i<=7;i++)for(let j=0;j<24;j++){
+      const rho=i/7*1.25,th=j/24*TAU
+      const R=1+.14*Math.sin(2*th+k.ph[0])+.08*Math.sin(3*th+k.ph[1])+.04*Math.sin(5*th+k.ph[2])
+      const h=winterRaw(d+Math.cos(th)*rho*R*rd,l+Math.sin(th)*rho*R*rl)
+      lowest=Math.min(lowest,h);highest=Math.max(highest,h)
+    }
+    // A far lake perched on a steep wall would need a deep terrace cut.
+    if(!near&&highest-lowest>48)continue
+    k.level=lowest-.45
+    lakes.push(k)
+    tries=0
+  }
+}
+if(winter)placeLakes()
 export function terrainHeight(d,l){
+  if(winter)return winterHeight(d,l)
+  if(desert)return desertHeight(d,l)
   if(l< -32){
     // Continue the road section down to the actual water level. The old
     // profile resumed climbing offshore and was cut off at a constant

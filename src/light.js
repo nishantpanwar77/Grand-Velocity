@@ -3,7 +3,8 @@ import {lampField} from './lamp-field.js'
 import {climate} from './climate.js'
 import {materialImage} from './surface-images.js'
 import {tunnelLampColors} from './tunnels-light.js'
-import {mix,smooth,tunnels,ranges,tunnelShade} from './route.js'
+import {mix,smooth,tunnels,ranges,tunnelShade,altitude} from './route.js'
+import {desert,winter} from './map.js'
 
 export const surfaceFiles=['weather','chip','fields','beads','bark','schist','slate','groves','treeline.webp','luce.webp','tramonto.webp','aretes.webp']
 export async function fetchMaps(names,onLoad,images){
@@ -30,6 +31,7 @@ export class LightRig {
       probe:U(null),mirrorMap:U(null), mirrorVP:U(M()),
       terrainReach:U(new T.Vector2(930,467)),
       clock:U(0),dusk:U(0),seaGate:U(0),waterLevel:U(0),rangeShift:U(0),
+      desert:U(desert?1:0),winter:U(winter?1:0),desertFloor:U(0),
       damp:U(1), rain:U(0), rainCloud:U(0), canopySample:U(new T.Vector2()),under:U(0), tunnelHue:U(V(.98,.90,.76)), odometer:U(0), forest:U(0), sight:U(650),
       eyePos:U(V()),playerPos:U(V()),playerDir:U(V()), brakePower:U(0),lampsOn:U(0),wind:U(0),
       lampOutput:U(lampField()),
@@ -64,6 +66,25 @@ export class LightRig {
       b.set(mix(b.x,.489-a*.079,cover),mix(b.y,.541-a*.131,cover),mix(b.z,.593-a*.151,cover))
       m.set(mix(m.x,.566-a*.107,cover),mix(m.y,.625-a*.159,cover),mix(m.z,.675-a*.171,cover))
     }
+    if(desert){
+      // Dry air: a warmer, dustier haze and more light bounced off sand.
+      // The open plain below the horizon sits a little under the road.
+      const b=u.bounce.value,m=u.mist.value
+      u.seaGate.value=0
+      m.set(m.x*1.075,m.y*1.005,m.z*.9)
+      b.set(b.x*1.07,b.y*1.01,b.z*.89)
+      u.desertFloor.value=altitude(d)-2.5
+    }
+    if(winter){
+      // Cold, clean air: bluer haze, a whiter sun, and strong bounce light
+      // off the snow. The snowfield below the horizon sits under the road.
+      const k=u.keyLight.value,b=u.bounce.value,m=u.mist.value
+      u.seaGate.value=0
+      k.set(k.x*.96,k.y*.99,k.z*1.07)
+      m.set(m.x*.95,m.y*1.,m.z*1.05)
+      b.set(b.x*1.12,b.y*1.16,b.z*1.22)
+      u.desertFloor.value=altitude(d)-2.5
+    }
     u.under.value=tunnelShade(d)
     u.odometer.value=d
     const tunnel=ranges(d,tunnels,281)
@@ -89,7 +110,7 @@ uniform mat4 shadeLastVP;
 uniform float shadeHistory;
 uniform sampler2D fields;
 uniform mat4 shadeVP;
-uniform float shadePixel,passId,dusk,clock,rangeShift,under,sight,forest,rainCloud;
+uniform float shadePixel,passId,dusk,clock,rangeShift,under,sight,forest,rainCloud,desert,winter;
 float sat(float x){return clamp(x,0.,1.);}
 float sq(float x){return x*x;}
 vec3 safeNorm(vec3 x){return x*inversesqrt(max(1.e-8,dot(x,x)));}
@@ -162,7 +183,8 @@ vec3 air(vec3 d,float u){
   float solar=shoulder*shoulder;
   vec3 volume=textureLod(luce,uv,.886*passId).rgb;
   vec3 paths=textureLod(tramonto,uv,.886*passId).rgb;
-  float strength=min(volume.r,volume.b);
+  // Desert air: the same cloud field, thinned to high wisps.
+  float strength=min(volume.r,volume.b)*mix(1.,.38,desert);
   float high=paths.b;
   float silver=min(strength,mix(paths.r,paths.g,dusk));
   float warm=exp(-height*7.26);
@@ -207,7 +229,8 @@ vec3 mountain(vec3 d,float u,float angle,vec3 sky){
   // blue distance. Vary the whole mountain group together, preserving
   // the undistorted shape of individual peaks at the water's edge.
   float sea=seaGate*smoothstep(-.86,.513,-d.x+max(0.,d.z)*.18);
-  float relief=.947/(1.+sea*sea*(3.74+1.62*cosSun));
+  // Desert ranges sit lower and farther away than the Alps.
+  float relief=.947/(1.+sea*sea*(3.74+1.62*cosSun))*mix(1.,.64,desert)*mix(1.,1.14,winter);
   vec2 suv=vec2(ua,(angle/relief+.051)/.47);
   vec4 mountain=textureLod(aretes,suv,passId*.75+.03);
   // Resolve the cold snow flutes against the warmer western faces.
@@ -221,7 +244,15 @@ vec3 mountain(vec3 d,float u,float angle,vec3 sky){
   float fluting=smoothstep(.045,.15,ridge.b-ridge.r+.082);
   vec3 shade=ridge*vec3(.744,.903,1.121)+vec3(.012,.036,.066)*(.601+.399*fluting);
   vec3 cornice=mix(ridge*vec3(.981,1.029,1.067),vec3(.932,.964,.993),.117);
-  ridge=mix(ridge,mix(shade,cornice,snow),(.291+.683*summit)*(1.-.468*dusk));
+  // Col Blanc: deep winter snow down to the foot of every range.
+  snow=mix(snow,smoothstep(.2,.46,lit+.12*summit),winter);
+  ridge=mix(ridge,mix(shade,cornice,snow),mix(.291+.683*summit,.97,winter)*(1.-.468*dusk));
+  if(desert>.5){
+    // Mesa Seca: the same ranges as bare, sun-baked rock with violet shade.
+    float face=smoothstep(.16,.64,lit);
+    vec3 rock=mix(vec3(.4,.31,.32),vec3(.79,.57,.41),face);
+    ridge=mix(rock,fogTint(d)*1.02,.34+.22*(1.-summit));
+  }
   vec3 warm=vec3(1.,.59,.281)*cosSun;
   ridge=mix(ridge,ridge*vec3(.574,.547,.641)+warm*.29,dusk);
   ridge=mix(ridge,(ridge*.419+vec3(.183,.216,.254))*(1.-dusk*.25),sea);
@@ -245,6 +276,51 @@ vec3 atmosphere(vec3 d){
   vec3 sky=air(d,u);
   vec3 c=sky;
   if(angle<.423)c=mountain(d,u,angle+eyePos.y*.000065,sky);
+  return c;
+}
+uniform float desertFloor;
+// Mesa Seca has no lake. Below the horizon the desert floor runs on to the
+// ranges, lit like the near terrain and lost in the same haze.
+vec3 sands(vec3 d,vec3 camera){
+  float h=max(1.5,camera.y-desertFloor);
+  float t=h/max(.00002,-d.y);
+  vec2 p=camera.xz+d.xz*t;
+  float lod=clamp(log2(t*.0035),0.,6.)+passId;
+  vec4 a=textureLod(fields,p*.0017,lod);
+  vec4 b=textureLod(fields,p*.0093,lod+1.);
+  vec3 sand=mix(vec3(.6,.47,.32),vec3(.74,.6,.42),smoothstep(.3,.75,a.r*.7+b.g*.3));
+  sand*=.88+.2*b.b;
+  sand=mix(sand,sand*vec3(.66,.7,.56),smoothstep(.6,.8,b.a)*.45);
+  vec3 c=sand*(bounce*1.153+keyLight*(.079+max(0.,sun.y)));
+  float haze=1.-exp(-t*(.00082+rainCloud*.00581));
+  float falloff=smoothstep(.64,1.,t/sight);
+  c=mix(c,fogTint(d),haze+falloff*(1.-haze)*.56);
+  if(d.y>-.02)c=mix(atmosphere(d),c,smoothstep(0.,.02,-d.y));
+  return c;
+}
+// Col Blanc: below the horizon the snowfield runs on to the ranges, with
+// dark fir woods and frozen lakes that mirror the sky.
+vec3 snowfield(vec3 d,vec3 camera){
+  float h=max(1.5,camera.y-desertFloor);
+  float t=h/max(.00002,-d.y);
+  vec2 p=camera.xz+d.xz*t;
+  float lod=clamp(log2(t*.0035),0.,6.)+passId;
+  vec4 a=textureLod(fields,p*.0011,lod);
+  vec4 b=textureLod(fields,p*.0067,lod+1.);
+  vec3 snowy=mix(vec3(.78,.83,.89),vec3(.92,.94,.96),smoothstep(.3,.8,b.r));
+  vec3 c=snowy*(bounce*1.2+keyLight*(.07+max(0.,sun.y)*1.15));
+  float woods=smoothstep(.56,.7,a.g*.75+b.a*.25);
+  c=mix(c,vec3(.07,.1,.09)*(bounce*1.3+keyLight*.3),woods*.82);
+  float ice=smoothstep(.7,.73,a.r*.82+b.g*.18);
+  if(ice>.001){
+    vec3 sky=atmosphere(vec3(d.x,-d.y,d.z));
+    vec3 frozen=mix(vec3(.4,.52,.6)*(bounce*1.15+keyLight*.2),sky,.38+.42*pow(1.+d.y,10.));
+    c=mix(c,frozen,ice);
+  }
+  float haze=1.-exp(-t*(.00072+rainCloud*.00581));
+  float falloff=smoothstep(.64,1.,t/sight);
+  c=mix(c,fogTint(d),haze+falloff*(1.-haze)*.56);
+  if(d.y>-.02)c=mix(atmosphere(d),c,smoothstep(0.,.02,-d.y));
   return c;
 }
 uniform sampler2D onda;
@@ -335,8 +411,11 @@ export function makeSky(u){
       void main(){
         vec3 d=normalize(vDir);
         vec3 c;
-        if(d.y<-.00001 && cameraPosition.y>0.)c=lake(d,cameraPosition);
-        else c=atmosphere(d);
+        if(d.y<-.00001 && cameraPosition.y>0.){
+          if(desert>.5)c=sands(d,cameraPosition);
+          else if(winter>.5)c=snowfield(d,cameraPosition);
+          else c=lake(d,cameraPosition);
+        }else c=atmosphere(d);
         gl_FragColor=vec4(c,1.);
       }`,side:T.BackSide,depthWrite:false,depthTest:true,
   }))

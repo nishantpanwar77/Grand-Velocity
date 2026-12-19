@@ -1,6 +1,7 @@
 import {lineup} from './motor.js'
 import {setup} from './chassis.js'
 import {impactRide} from './ride.js'
+import {alpine} from './map.js'
 import {LENGTH,RAIL,PAVE,heading,curve,roadPoint,blend,bridges,tunnels,clamp,smooth} from './route.js'
 
 const {sin,cos,hypot,abs,max,min,sign,PI}=Math
@@ -264,7 +265,8 @@ export function vehicleContact(player,traffic,isPlayer=true){
 export function roadWidth(d,side,rails){
   const deck=blend(d,bridges,6)
   const tunnel=blend(d,tunnels,7)
-  const ordinary=side<0?RAIL-.033:PAVE+.135
+  // Without a lakeside barrier the open roads are kerbed on both sides.
+  const ordinary=side<0&&alpine?RAIL-.033:PAVE+.135
   return ordinary+deck*(PAVE+.057-ordinary)+tunnel*(4.405-ordinary)+(rails?.offset(d,side)??0)
 }
 export function barrierContact(s,isPlayer=true,rails=s.rails){

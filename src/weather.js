@@ -4,8 +4,11 @@ import {random,heading,grade} from './route.js'
 // Rain is integrated in world space. A periodic field around the eye keeps
 // the number of drops bounded regardless of road length. The near field is
 // empty to avoid drops in the cabin or a distracting full-frame white flash.
+// On Col Blanc the same field falls as snow: slow flakes that drift and
+// sway, wider than a raindrop, so they read as dots until the car's speed
+// stretches them.
 const vertex=/*glsl*/`
-  uniform float clock,rain,dusk,resolutionY,under,canopy;
+  uniform float clock,rain,dusk,resolutionY,under,canopy,winter;
   uniform vec3 windApparent,viewerCell;
   attribute vec4 seed;
   varying vec2 uv0;
@@ -14,7 +17,12 @@ const vertex=/*glsl*/`
   void main(){
     float size=fract(seed.x*84.227);
     vec3 dropV=vec3(1.48+size*.519,-8.5-seed.w*3.13,.77+size*.356);
-    vec3 offset=fract((seed.xyz+dropV*clock-viewerCell)/dimensions+.5)-.5;
+    vec3 sway=vec3(0.);
+    if(winter>.5){
+      dropV=vec3(.42+size*.2,-1.05-seed.w*.75,.25+size*.15);
+      sway=vec3(sin(clock*(.9+size)+seed.x*6.3),0.,cos(clock*(.7+seed.w)+seed.z*5.1))*(.25+.3*size);
+    }
+    vec3 offset=fract((seed.xyz+dropV*clock+sway-viewerCell)/dimensions+.5)-.5;
     vec3 local=offset*dimensions;
     float dist=length(local);
     vec3 rel=dropV-windApparent;
@@ -25,8 +33,12 @@ const vertex=/*glsl*/`
     vec3 trace=viewVelocity*(.0058+size*.0053);
     float pix=2.*max(.5,-center.z)/(projectionMatrix[1].y*resolutionY);
     float width=max(.0023*size+.002,pix*.867);
+    if(winter>.5){
+      width=max(.007+.009*size,pix*1.1);
+      trace+=normalize(viewVelocity+vec3(0.,.0001,0.))*width*1.4;
+    }
     float fade=(1.-smoothstep(8.15,15.77,dist))*smoothstep(.97,2.38,dist);
-    float strength=mix(.211,.468,size)*(.694+.306*rain);
+    float strength=mix(.211,.468,size)*(.694+.306*rain)*mix(1.,1.7,winter);
     intensity=fade*strength*(1.-dusk*.234)*(1.-canopy*.162);
     vec3 eye=center+trace*position.y+axis*width*position.x;
     gl_Position=projectionMatrix*vec4(eye,1.);
@@ -37,9 +49,11 @@ const fragment=/*glsl*/`
   varying vec2 uv0;
   varying float intensity;
   uniform vec3 mist;
+  uniform float winter;
   void main(){
     float taper=(1.-abs(uv0.x))*(1.-uv0.y*uv0.y);
-    gl_FragColor=vec4(mist*.819+.348,max(0.,intensity*taper));
+    vec3 tone=mist*.819+.348;
+    gl_FragColor=vec4(mix(tone,vec3(.97,.98,1.),winter),max(0.,intensity*taper));
   }
 `
 

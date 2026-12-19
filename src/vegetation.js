@@ -166,8 +166,15 @@ const natureFrag=soilGLSL+/*glsl*/`
 uniform sampler2D bark;
 uniform vec2 canopySample;
 uniform float damp;
+// Col Blanc: heavy snow loads the upper faces of every crown and plasters
+// the windward side of the trunks. Drift noise breaks it into clumps, so
+// dark needles still show underneath and between the loads.
+vec3 snowOn(vec3 n,float sh,float lift){
+  return vec3(.87,.9,.95)*(bounce*(.93+.18*n.y)+keyLight*(.22+.62*sat(dot(n,sun)))*sh)*lift;
+}
 void main(){
   vec3 col;
+  float snowy=0.;
   if(abs(keep)<.99999){
     // Overlap for just the centre of the transition. Both species passes
     // use exactly complementary masks so no second layer of dots shows.
@@ -182,8 +189,12 @@ void main(){
     if(leaf.a<.395+canopySample.y*.64)discard;
     float tf=smoothstep(.15,.927,vMode.y);
     if(passId>.5){
-      col=leaf.rgb*(bounce*(.614+.315*tf)+keyLight*(.12+.33*tf));
-      gl_FragColor=vec4(aerial(col*Vcolor,P),1.);
+      col=leaf.rgb*(bounce*(.614+.315*tf)+keyLight*(.12+.33*tf))*Vcolor;
+      if(winter>.5){
+        float drift=texture2D(fields,coord*9.).r;
+        col=mix(col,vec3(.86,.9,.95)*(bounce*.95+keyLight*.4),smoothstep(.16,.56,tf*.55+drift*.6)*.94);
+      }
+      gl_FragColor=vec4(aerial(col,P),1.);
       return;
     }
     vec3 V=normalize(cameraPosition-P);
@@ -207,6 +218,16 @@ void main(){
     vec3 lit=keyLight*(.245+.193*tf+.342*sat(face)+through*vec3(1.13,1.05,.683))*sh;
     col=leaf.rgb*(amb+lit);
     col+=keyLight*(.041*tf*over*over*sh*tissue);
+    if(winter>.5){
+      // Load every tier, not just the crown top: the lit upper faces of
+      // the branches stand out from a blurred copy of the same crown.
+      float drift=texture2D(fields,coord*11.+vMode.zy*.3).g;
+      float lum=dot(leaf.rgb,vec3(.299,.587,.114));
+      float local=dot(texture2D(treeline,coord,3.).rgb,vec3(.299,.587,.114));
+      float lift=clamp(lum/max(local,.004)-1.,-.8,1.5);
+      snowy=smoothstep(.18,.52,.18*clamp(surface.y,-1.,1.)+.32*tf+.5*(drift-.5)+.35*lift+.2*sat(face)+.3);
+      col=mix(col,snowOn(surface,(.45+.55*free)*(.5+.5*tf),1.),snowy*.95);
+    }
   }else if(vMode.x>1.5){
     // The projected UV ellipse collapses on edge-on sprays. A coarse mip
     // otherwise joins adjacent leaflets into a visibly solid sheet. Thin
@@ -238,6 +259,13 @@ void main(){
       col+=vec3(.04,.033,.011)*sh*over*over*ao*(1.-rainCloud);
       col*=.804+.107*vMode.w;
       if(passId<.5)col*=.813+.318*texture2D(fields,P.xz*.08).y;
+      if(winter>.5){
+        // Sprays seen from below still show the load along their edges.
+        float drift=texture2D(fields,P.xz*.7+P.y*.4).r;
+        float up=n.y>0.?n.y:-.6*n.y;
+        snowy=smoothstep(-.18,.36,up+.5*(drift-.5))*(.65+.35*ao);
+        col=mix(col,snowOn(n,sh,.6+.4*ao),snowy*.96);
+      }
     }else{
       // The blue underside receives diffuse skylight. Light through the
       // thinner parts of the blade turns yellow-green, leaving the woody
@@ -250,6 +278,11 @@ void main(){
       vec3 key=keyLight*(.201+.626*front+.169*back+through*vec3(1.26,1.057,.469))*sh*ao;
       col=leaf.rgb*(amb+key)*vMode.z;
       col+=keyLight*(sh*over*over*lamina*.064);
+      if(winter>.5){
+        float drift=texture2D(fields,P.xz*1.3+P.y*.5).r;
+        snowy=smoothstep(-.06,.42,abs(n.y)+.45*(drift-.5))*(.62+.38*ao);
+        col=mix(col,snowOn(vec3(0.,1.,0.),sh,.65+.35*ao),snowy*.96);
+      }
     }
   }else{
     // Mix furrows with a finer layer of cracked bark. Integral U periods
@@ -290,12 +323,20 @@ void main(){
     }
     c*=relief*(1.-root*damp*.16)*vMode.y*vMode.z;
     col=c*(ambientLight(n,P)+keyLight*(sat(dot(n,sun))+.094)*sh);
+    if(winter>.5){
+      // Snow on top of the limbs and plastered up the windward side.
+      float wind=dot(n,vec3(.55,0.,.835));
+      snowy=smoothstep(.3,.72,.95*n.y+.55*wind+.6*(fine.b-.5)+.3*(tex.a-.5))*(1.-.6*root);
+      col=mix(col,snowOn(n,sh,1.),snowy*.9);
+    }
   }
-  col*=Vcolor;
+  // The species tint colours needles and bark, never the snow on them.
+  col*=mix(Vcolor,vec3(1.),snowy);
   // Preserve the leaf hue when the sun and the autumn tint coincide.
+  // Snow keeps its own brightness.
   float peak=max(col.r,max(col.g,col.b));
   float high=max(0.,peak-.591);
-  col*=(min(peak,.591)+high/(1.+high*2.85))/max(peak,.0001);
+  col=mix(col*(min(peak,.591)+high/(1.+high*2.85))/max(peak,.0001),col,snowy);
   gl_FragColor=vec4(aerial(col,P),1.);
 }`
 const cliffFrag=grainGLSL+soilGLSL+alpineSurface+/*glsl*/`
@@ -305,7 +346,8 @@ void main(){
   // Coverage and projections use one continuous outward normal. Per-face
   // derivatives would redraw every edge of the source triangulation in snow.
   vec3 n=safeNorm(N);
-  float alpine=highPass(P);
+  // Col Blanc: every rock carries snow, not just those on the high pass.
+  float alpine=max(highPass(P),winter*1.15);
   if(passId>.5){
     vec4 stone=texture2D(slate,vec2(.119*(.45*P.x+.893*P.z),.254*dot(P,vec3(.358,1.,.197))));
     float mask=smoothstep(.293,.682,n.y*.456+.131*forest+.137*(1.-vMode.y)+.457*(stone.a-.5))*(1.-.79*alpine);

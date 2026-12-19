@@ -57,6 +57,14 @@ import {loadFunivia} from './funivia.js'
 import {loadBridges} from './bridges.js'
 import {loadBasin} from './basin.js'
 import {CHUNK,roadPoint,heading,curve,grade,bank,clamp,smooth,blend,forests,mix} from './route.js'
+import {desert,winter,alpine} from './map.js'
+import {Desert} from './desert.js'
+import {Winter} from './winter.js'
+
+// The open roads (Mesa Seca, Col Blanc) have none of the pass's landmarks.
+// Each one is replaced by an empty stand-in with the same root and update().
+const absent=()=>({root:new T.Group(),update(){}})
+const unless=load=>alpine?load():absent()
 
 const V=T.Vector3, M=T.Matrix4
 const defaultViews=[
@@ -155,8 +163,9 @@ export class Renderer {
     this.crashes=new CrashFX(this.scene,this.u)
     this.u.crashLight={value:this.crashes.heat}
     const [villages,bridges,basin,cockpit,tunnels,funivia,stella,forte,wings,porto,ivy,sprigs,cascade,observatory,timing,understory,relief,strata,bankBeds,crinale,lampGlass,coast]=await Promise.all([
-      loadVillages(this.u,this.r,images),loadBridges(this.u,images),loadBasin(this.u),loadCockpit(this.u),
-      loadTunnels(this.u,images),loadFunivia(this.u),loadStella(this.u,images),loadForte(this.u,images),loadWings(this.u),loadPorto(this.u),loadIvy(this.u),loadSprigs(this.u,habitat),loadCascata(this.u),loadObservatory(this.u),loadTiming(this.u),loadSottobosco(this.u),falesiaData(),pietraData(),argineData(),loadCrinale(this.u),loadLampGlass(this.u),readRiva()
+      unless(()=>loadVillages(this.u,this.r,images)),unless(()=>loadBridges(this.u,images)),unless(()=>loadBasin(this.u)),loadCockpit(this.u),
+      unless(()=>loadTunnels(this.u,images)),unless(()=>loadFunivia(this.u)),unless(()=>loadStella(this.u,images)),unless(()=>loadForte(this.u,images)),unless(()=>loadWings(this.u)),unless(()=>loadPorto(this.u)),unless(()=>loadIvy(this.u)),unless(()=>loadSprigs(this.u,habitat)),unless(()=>loadCascata(this.u)),unless(()=>loadObservatory(this.u)),loadTiming(this.u),unless(()=>loadSottobosco(this.u)),
+      alpine?falesiaData():null,alpine?pietraData():null,alpine?argineData():null,loadCrinale(this.u),loadLampGlass(this.u),alpine?readRiva():null
     ].map(pending=>Promise.resolve(pending).then(result=>{notify();return result})))
     this.crinale=crinale
     this.lampGlass=lampGlass
@@ -187,8 +196,23 @@ export class Renderer {
     this.nature.density=this.view.density
     this.u.sight.value=this.view.sight
     this.landscape.configure(this.view)
-    this.riva=new Riva(habitat,this.u,coast)
+    this.riva=alpine?new Riva(habitat,this.u,coast):absent()
     this.scene.add(this.riva.root,this.nature.root,ivy.root,sprigs.root,cascade.root,understory.root)
+    if(desert){
+      // Cacti, scrub, rocks, sand houses and mesas take the forest's place.
+      this.nature.root.visible=false
+      this.desert=new Desert(this.u)
+      villages.plots=this.desert.plots
+      this.scene.add(this.desert.root)
+    }
+    if(winter){
+      // The forest stays (planted in winter woods, snowed on by its shader);
+      // cabins, igloos, castles, Christmas trimmings and lakes join it.
+      this.winter=new Winter(this.u)
+      villages.plots=this.winter.plots
+      villages.lakes=this.winter.lakes
+      this.scene.add(this.winter.root)
+    }
     this.shadowCamera=new T.OrthographicCamera(-55,55,33,-33,1,238)
     this.sunCache=new SunCache()
     this.shadowDepth=new T.MeshDepthMaterial({side:T.DoubleSide})
@@ -652,7 +676,11 @@ export class Renderer {
     this.crinale.update(d,this.view,around)
     this.bridges.update(d,this.view,around)
     this.tunnels.update(d,this.view,around)
-    this.nature.populate(d,this.force,around,this.cockpit.root.visible,this.camera)
+    if(this.desert)this.desert.update(d,time,this.force)
+    else if(this.winter){
+      this.winter.update(d,time,this.force)
+      this.nature.populate(d,this.force,around,this.cockpit.root.visible,this.camera)
+    }else this.nature.populate(d,this.force,around,this.cockpit.root.visible,this.camera)
     this.soil.update(this.landscape,d)
     this.ivy.update(this.nature,d,around)
     this.sprigs.update(this.nature,around,this.force)

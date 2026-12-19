@@ -1,9 +1,11 @@
+import {alpine} from './map.js'
 import {CHUNK,blend,bridges,tunnels,towns,forests,ranges,creekExtent,clamp,smooth} from './route.js'
 
 // Both the terrain worker and contact solver select the same two metre
 // sections. A concrete kerb, stone wall or tunnel cannot bend like steel.
 export function railKind(d,side){
-  if(ranges(d,tunnels,4))return 0
+  // The open roads have a kerb on both sides and no steel barrier.
+  if(!alpine||ranges(d,tunnels,4))return 0
   const bridge=ranges(d,bridges,3),village=ranges(d,towns)
   if(side<0)return (!village||bridge)&&(d<23920||d>=24104)?1:0
   if(creekExtent(d)>.413)return 2

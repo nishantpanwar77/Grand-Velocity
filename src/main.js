@@ -22,17 +22,19 @@ import {AudioDirector,tracks} from './audio.js'
 import {DriftScore,DriftMeter,points} from './drift.js'
 import {installLandscape} from './landscape-lock.js'
 import {garage,tuneFor,hostOf,designOf} from './garage.js'
+import {currentMap,bestKey} from './map.js'
 
 const params=new URLSearchParams(location.search)
 const staging=params.get('test')==='1'
 const canvas=document.getElementById('world')
 const loader=document.getElementById('load')
 const saveKey='strada-passo-sera-1'
+// Personal bests are per map; everything else in the save is shared.
 function settings(){
   const p={
     sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
     steering:0,reach:1,controlSize:1,contrast:1,leftPedals:false,
-    muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,best:0,paints:garage.map(c=>c.spec.tint),designs:garage.map((c,i)=>designOf(i))
+    muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,best:0,bestDesert:0,bestWinter:0,paints:garage.map(c=>c.spec.tint),designs:garage.map((c,i)=>designOf(i))
   }
   if(staging)return p
   let data
@@ -44,7 +46,7 @@ function settings(){
     if(typeof value==='boolean'&&typeof p[key]==='boolean')p[key]=value
     if(typeof p[key]==='number'&&Number.isFinite(value)){
       if(key in caps)p[key]=clamp(Math.round(value),0,caps[key])
-      else p[key]=clamp(value,0,key==='best'?1e6:1)
+      else p[key]=clamp(value,0,key==='best'||key==='bestDesert'||key==='bestWinter'?1e6:1)
     }
   }
   p.paints=p.paints.map((col,i)=>normalizedPaint(colours,col,data.paints?.[i]))
@@ -90,9 +92,10 @@ export class Strada {
   }
   async prepare(){
     const report=loaderProgress(loader,document.getElementById('loadMessage'),!!window.__stradaFiles)
+    document.title='Grand Velocity — '+currentMap.name
     report(0,'Opening the route')
     const game=this.game=new Renderer(canvas,v=>report(.54*v,v<.49?'Loading the landscape':'Preparing the road'))
-    await Promise.all([game.prepare(this.prefs.quality,()=>{game.force=true;this.invalidate()}),this.trial.prepare(this.prefs.best,staging)])
+    await Promise.all([game.prepare(this.prefs.quality,()=>{game.force=true;this.invalidate()}),this.trial.prepare(this.prefs[bestKey],staging)])
     this.hud.chart.attach(game)
     this.workTimer=new WorkTimer(game.r.getContext())
     const sample=this.audio.surfaceMaps(game.rig.u,game.r,game.funivia?.run)
@@ -104,11 +107,11 @@ export class Strada {
     this.journey.begin(this.state)
     report(.55,'Preparing the light')
     await Promise.all([sample,warmDevice(game,(v,stage)=>report(.55+.4*v,stage),this.prefs.camera===4)])
-    report(.97,'Ready at Lago di Sera')
+    report(.97,'Ready at '+sections[0].name)
     game.draw(this.state,0,null,true)
     this.samples=1;this.dirty=false
     this.hud.update(this.state,performance.now(),0)
-    report(1,'Ready at Lago di Sera')
+    report(1,'Ready at '+sections[0].name)
     this.hud.root.hidden=staging&&!params.has('hud')
     if(staging)loader.hidden=true
     else{
@@ -392,8 +395,8 @@ export class Strada {
     if(type==='split')hud.toast(this.sectors.notice(s,this.trial,this.prefs.rival),3)
     if(type==='finish'){
       if(s.pair){this.menu.show('duoFinish');return}
-      if(s.racing&&s.valid&&(!this.prefs.best||s.timing<this.prefs.best)){
-        this.record=true;this.prefs.best=s.timing;this.save()
+      if(s.racing&&s.valid&&(!this.prefs[bestKey]||s.timing<this.prefs[bestKey])){
+        this.record=true;this.prefs[bestKey]=s.timing;this.save()
       }
       this.journey.finish(s)
       this.sectors.finish(s,this.trial,this.prefs.rival)

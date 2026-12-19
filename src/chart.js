@@ -1,5 +1,6 @@
 import {CHUNK,roadPoint,groundPoint,creekWidth,creeks,bridges,tunnels,ranges} from './route.js'
 import {cuts} from './scatter.js'
+import {alpine} from './map.js'
 
 const {min,max,ceil,sign}=Math
 const stations=[-540,-380,-258,...cuts.slice(0,20).reverse().map(v=>-v),...cuts]
@@ -40,7 +41,8 @@ export function cartography(index){
         contour(b,a,prev[i],relief)
       }
     }
-    if(!covered)throw Error('Missing waterline at '+d)
+    // Only the pass runs beside the big lake; the open roads have no shore.
+    if(!covered&&alpine)throw Error('Missing waterline at '+d)
     if(ranges(d,creeks)){
       const p=roadPoint(d,(5.6+creekWidth(d))*.5)
       creek.push(p.x,p.z)
@@ -70,6 +72,14 @@ export class Chart{
   structures=[]
   attach(game){
     this.structures=[]
+    // Col Blanc's small lakes, as closed outlines in world x, z.
+    this.lakes=null
+    for(const ring of game.villages?.lakes??[]){
+      this.lakes??=new Path2D()
+      this.lakes.moveTo(ring[0],ring[1])
+      trace(this.lakes,ring)
+      this.lakes.closePath()
+    }
     for(const {d,l,depth,width} of game.villages?.plots??[]){
       const front=roadPoint(d,l)
       const rear=roadPoint(d,l+depth*sign(l))
@@ -102,13 +112,20 @@ export class Chart{
         endZ=block.shore.at(-1)
       }
       water.lineTo(-1700,endZ);water.lineTo(-1700,firstZ);water.closePath()
-      this.water=water
+      this.water=alpine?water:null
     }
     c.save()
     c.rotate(-a);c.scale(scale,scale);c.translate(-pos.x,-pos.z)
-    c.fillStyle='rgba(48,117,129,.65)'
-    c.fill(this.water)
-    c.lineWidth=1.21/scale;c.strokeStyle='#d5ebe981';c.stroke(this.water)
+    if(this.lakes){
+      c.fillStyle='rgba(120,170,196,.6)'
+      c.fill(this.lakes)
+      c.lineWidth=1.1/scale;c.strokeStyle='#e4f1f7aa';c.stroke(this.lakes)
+    }
+    if(this.water){
+      c.fillStyle='rgba(48,117,129,.65)'
+      c.fill(this.water)
+      c.lineWidth=1.21/scale;c.strokeStyle='#d5ebe981';c.stroke(this.water)
+    }
     c.lineCap='butt'
     c.strokeStyle='#f6ecc832';c.lineWidth=.647/scale
     for(const {contour} of this.tiles.values())c.stroke(contour)

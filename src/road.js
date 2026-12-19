@@ -9,6 +9,7 @@ import {signAt} from './sign-sites.js'
 import {erect,finishKit} from './placards.js'
 import {cuts} from './scatter.js'
 import {tunnelLampColors} from './tunnels-light.js'
+import {alpine} from './map.js'
 import {CHUNK,LENGTH,STAGE,drift,RAIL,PAVE,sidePoint,groundPoint,roadPoint,bank,heading,curve,grade,tunnels,ranges,bridges,towns,noise,random,mix,smooth,clamp} from './route.js'
 
 const V=T.Vector3
@@ -163,6 +164,16 @@ function fixtures(b,g,d){
       ribbon(b,d,4.616,.124,4.625,-.05,shoulder)
       span(b,edge,0,0)
       span(b,edge,1,2)
+      if(!alpine){
+        // The same kerb, mirrored, where the pass has its lakeside rail.
+        const left=b.pos.length/3
+        ribbon(b,d,-4.625,-.05,-4.616,.124,shoulder)
+        ribbon(b,d,-4.616,.124,-4.368,.107,concrete)
+        ribbon(b,d,-4.368,.107,-4.35,.086,concrete)
+        ribbon(b,d,-4.35,.086,-4.35,-.061,concrete)
+        span(b,left,1,2)
+        span(b,left,3,3)
+      }
     }
     const marker=signAt(d)
     if(marker)erect(g,marker)
@@ -234,7 +245,7 @@ export function roadData(start){
     })
   }
   for(let i=start;i<end;i+=2)fixtures(b,sig,i)
-  if(start<5296&&end>3688){
+  if(alpine&&start<5296&&end>3688){
     const stream=new Batch()
     creekMesh(stream,start,end)
     const packet=stream.packet()

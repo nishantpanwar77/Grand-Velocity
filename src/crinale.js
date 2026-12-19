@@ -3,13 +3,19 @@
 // Only elevation is stored; the route table provides x, z and heading.
 import * as T from 'three'
 import {binary} from './asset.js'
-import {sidePoint,LENGTH,clamp} from './route.js'
+import {sidePoint,LENGTH,clamp,terrainHeight} from './route.js'
+import {alpine,winter} from './map.js'
 import {common} from './light.js'
 import {alpineSurface} from './alpine.js'
 
 export const pitch=10
 export const lo=-1590,hi=LENGTH+1590
-export const offsets=[-182,-150.5,-121,-97,-79.7,-59.7,-46.6,-32,-20.64,-11.02,-4.54,4.54,11.02,16.58,25.9,32,46.6,66,88,121,167,202,331,468]
+// The pass ends at the lake on the left. The open roads' valleys run on both sides.
+// 16-bit indices hold 24 columns; Col Blanc spends them evenly out to its
+// lakes and walls rather than close to the road.
+const winterSide=[468,420,372,326,282,240,200,160,120,80,40,4.54]
+export const offsets=winter?[...winterSide.map(v=>-v),...winterSide.slice().reverse()]:!alpine?[-468,-331,-202,-167,-121,-88,-66,-46.6,-32,-20.64,-11.02,-4.54,4.54,11.02,20.64,32,46.6,66,88,121,167,202,331,468]:
+  [-182,-150.5,-121,-97,-79.7,-59.7,-46.6,-32,-20.64,-11.02,-4.54,4.54,11.02,16.58,25.9,32,46.6,66,88,121,167,202,331,468]
 const columns=offsets.length
 const rows=1+(hi-lo)/pitch
 export const total=rows*columns
@@ -22,7 +28,34 @@ export const highland=/*glsl*/`
 uniform sampler2D groves;
 uniform vec2 terrainReach;
 uniform float odometer;
-vec3 highlandColour(vec3 p,vec3 n){
+vec3 desertHighland(vec3 p,vec3 n){
+  // Far desert: sand flats speckled with scrub, red rock on the slopes.
+  vec4 field=texture2D(fields,p.xz*.00564);
+  vec4 fold=texture2D(schist,vec2(p.z*.0074,p.y*.01+p.x*.0031));
+  float steep=smoothstep(.2,.55,1.-n.y+.2*(field.b-.5));
+  vec3 sand=mix(vec3(.65,.51,.35),vec3(.76,.61,.43),field.r);
+  vec3 rock=mix(vec3(.5,.31,.21),vec3(.64,.44,.31),fold.b);
+  vec3 cover=mix(sand,rock,steep);
+  float scrub=smoothstep(.6,.8,field.g)*(1.-steep);
+  cover=mix(cover,cover*vec3(.62,.66,.52),scrub*.5);
+  float sunlit=sat(dot(n,sun));
+  return cover*(bounce*(.65+.37*n.y)+keyLight*(.084+sunlit));
+}
+vec3 winterHighland(vec3 p,vec3 n){
+  // Far winter slopes: snowfields broken by dark fir stands, and grey rock
+  // where the mountain walls get too steep to hold snow.
+  vec4 field=texture2D(fields,p.xz*.00564);
+  vec4 fold=texture2D(schist,vec2(p.z*.0074,p.y*.01+p.x*.0031));
+  float steep=smoothstep(.3,.62,1.-n.y+.22*(field.b-.5));
+  vec3 snowy=firn(field.r,.62+.3*n.y);
+  vec3 rock=vec3(.3,.31,.33)*(.65+.7*fold.b);
+  float firs=smoothstep(.52,.72,field.g*.7+fold.r*.3)*(1.-steep)*(1.-smoothstep(270.,350.,p.y));
+  vec3 cover=mix(snowy,vec3(.09,.13,.11)*(.8+.4*field.a),firs*.75);
+  cover=mix(cover,rock,steep);
+  float sunlit=sat(dot(n,sun));
+  return cover*(bounce*(.7+.36*n.y)+keyLight*(.08+sunlit));
+}
+vec3 alpineHighland(vec3 p,vec3 n){
   vec2 slope=vec2(-p.z+p.x*.362,p.y-p.x*.797)*.00186;
   vec3 stand=texture2D(groves,slope,-.39).rgb;
   vec4 field=texture2D(fields,p.xz*.00564);
@@ -38,6 +71,13 @@ vec3 highlandColour(vec3 p,vec3 n){
   if(line>.045)cover=mix(cover,firn(fold.b,.66),snowDepth(p,n,line,fold.b,.053));
   float key=sat(dot(n,sun))*(.124+.819*smoothstep(.196,.819,field.g));
   return cover*(bounce*(.65+.37*n.y)+keyLight*(.084+key));
+}
+vec3 highlandColour(vec3 p,vec3 n){
+  vec3 c;
+  if(winter>.5)c=winterHighland(p,n);
+  else if(desert>.5)c=desertHighland(p,n);
+  else c=alpineHighland(p,n);
+  return c;
 }
 `
 const vertex=/*glsl*/`
@@ -120,7 +160,18 @@ export class Crinale{
     this.geometry.setDrawRange(start*step,(end-start)*step)
   }
 }
+// The pass reads surveyed elevations. The open roads sample their own terrain
+// at the same stations, in the survey file's 1/32 m steps.
+function desertSurvey(){
+  const elev=new Int16Array(total)
+  for(let i=0,k=0;i<rows;i++){
+    const d=lo+i*pitch
+    for(const x of offsets)elev[k++]=Math.round(terrainHeight(d,x)*32)
+  }
+  return elev
+}
 export async function loadCrinale(u){
+  if(!alpine)return new Crinale(u,desertSurvey())
   const res=await binary('./models/crinale.bin')
   if(!res.ok)throw Error('Missing ridge elevations')
   return new Crinale(u,new Int16Array(await res.arrayBuffer()))

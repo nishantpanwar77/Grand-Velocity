@@ -1,4 +1,5 @@
 import {signAt,signPocket} from './sign-sites.js'
+import {desert,winter} from './map.js'
 import {roadPoint,bridges,tunnels,towns,ranges,curve,random} from './route.js'
 
 // Late snow above the tree line. Compute the boundary in fixed world
@@ -32,7 +33,9 @@ vec3 firn(float grain,float shade){
 `
 
 export function markerSite(d){
-  if(d<16040||d>18336||d%34!==8||ranges(d,tunnels,14)||ranges(d,bridges,21)||ranges(d,towns,6))return false
+  // Col Blanc keeps its snow poles up for the whole road.
+  if(!winter&&(d<16040||d>18336))return false
+  if(d%34!==8||ranges(d,tunnels,14)||ranges(d,bridges,21)||ranges(d,towns,6))return false
   // Leave sight lines to the large warnings and the apex chevrons open.
   if(d%44===0)return false
   for(let i=d-6;i<=d+6;i+=2)if(signAt(i))return false
@@ -42,7 +45,9 @@ export function markerSite(d){
 // guardrail, including a flared shoe, reflective bands and a capped tip.
 export function markers(batch,d){
   if(!markerSite(d))return
-  const orange=[.89,.217,.036],black=[.082,.071,.061],white=[.867,.868,.826],metal=[.381,.389,.405]
+  // Mesa Seca uses white highway delineators with amber reflectors in
+  // place of the orange and white snow poles of the pass.
+  const orange=desert?[.84,.835,.8]:[.89,.217,.036],black=[.082,.071,.061],white=desert?[.93,.55,.06]:[.867,.868,.826],metal=[.381,.389,.405]
   const rng=random(d+3741)
   for(const s of [-1,1]){
     const lean=(rng()-.5)*.043
