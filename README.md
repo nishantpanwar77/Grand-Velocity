@@ -1,8 +1,8 @@
 # Grand Velocity
 
-A browser driving game on three 24 km roads: the Alpine pass Passo Sera, the desert highway Mesa Seca and the winter road Col Blanc. It is rendered in WebGL 2 with three.js and played in landscape. It runs at 60 fps on a laptop RTX 3050 Ti at 1280×720.
-
 **Play it in your browser: [grand-velocity.web.app](https://grand-velocity.web.app/)**
+
+A browser driving game on three 24 km roads: the Alpine pass Passo Sera, the desert highway Mesa Seca and the winter road Col Blanc. It is rendered in WebGL 2 with three.js and played in landscape. It runs at 60 fps on a laptop RTX 3050 Ti at 1280×720.
 
 The world, renderer, physics, synthesized audio and the three Strada cars come from
 [**Strada**](https://github.com/Leonxlnx/Strada) by Leonxlnx and the Strada contributors, used under the MIT licence (see `LICENSE`).
