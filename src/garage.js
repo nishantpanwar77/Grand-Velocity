@@ -16,6 +16,8 @@ const tints={
   'mclaren-p1':1,'mclaren-p1-gtr':4,'mclaren-570s':6,'mclaren-w1':0,'agera-r':4,
   gt3rs:4,'911-gt3r':4,'amg-gt3':0,'bmw-m4':6,'gtr-lb':5,'corvette-zr1':2,hellcat:1,
   'challenger-classic':7,'audi-r26':5,dacia:4,rickshaw:2,
+  'zonda-cinque':4,huayra:1,'chiron-ss':5,bolide:6,sf90:1,lykan:1,'lykan-halloween':4,
+  'viper-acr':0,'bmw-m8':0,'supra-adro':3,'ferrari-sf26':1,
 }
 
 // Strada 0: twin-turbo flat six, 2025 road car. 1: atmospheric V10

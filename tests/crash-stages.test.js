@@ -18,7 +18,7 @@ import {DamageJobs,PanelDamage,contactFrame,impactPrograms} from '../src/damage.
 import {DentSolver} from '../src/damage-core.js'
 import {vehicleData,Motor} from '../src/motor.js'
 import {LightRig,common} from '../src/light.js'
-import {bank,grade,heading,roadPoint} from '../src/route.js'
+import {bank,grade,heading,roadPoint,WIDEN} from '../src/route.js'
 
 // Use the actual indexed STR1 shells and the CPU-side transforms only.
 async function bodies(){
@@ -537,8 +537,8 @@ test('Autonomous race contacts dent actors within a two-car frame budget and ski
   }
   Object.assign(a,{d:s.d+13,speed:45})
   Object.assign(b,{d:s.d+17.15,speed:12})
-  Object.assign(c,{d:s.d+33,l:4.19,speed:17,sideVel:10})
-  Object.assign(d,{d:s.d+114,l:4.18,speed:19,sideVel:13})
+  Object.assign(c,{d:s.d+33,l:4.19+WIDEN,speed:17,sideVel:10})
+  Object.assign(d,{d:s.d+114,l:4.18+WIDEN,speed:19,sideVel:13})
   const lookup=t=>cars.get(t)
   const tick=dt=>{
     s.time+=dt

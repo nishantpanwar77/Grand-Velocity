@@ -1,6 +1,6 @@
 import {Vector3} from 'three'
 import {limitView} from './photo-views.js'
-import {roadPoint,ranges,tunnels,smooth,clamp} from './route.js'
+import {lanePoint,ranges,tunnels,smooth,clamp,WIDEN} from './route.js'
 const aim=new Vector3()
 const {abs,atan,cos,max,min,sin,sqrt,tan,PI}=Math
 
@@ -10,7 +10,8 @@ export function orbitCamera(cam,s,carPosition,orbit){
   const {d,l}=s,aspect=cam.aspect
   const a=orbit.azimuth*(orbit.garage&&l<0?-1:1)
   const cross=sin(a),reach=orbit.radius*cos(orbit.pitch)
-  const available=max(.182,(orbit.finish?7.2:4.023)+l*Math.sign(cross))
+  // Inside the barriers of the four-lane road (car offsets are in metres).
+  const available=max(.182,(orbit.finish?7.2:4.023)+WIDEN+l*Math.sign(cross))
   const length=min(reach,available/max(.001,abs(cross)))
   const lift=orbit.radius*sin(orbit.pitch)
   const above=sqrt(max(0,3.8*3.8-length*length))
@@ -24,7 +25,7 @@ export function orbitCamera(cam,s,carPosition,orbit){
     const blend=1.-smooth(2.42,3.36,sqrt(dx*dx+dz*dz))
     height=max(height,2.284*blend)
   }
-  roadPoint(station,offset,min(roof,height),cam.position)
+  lanePoint(station,offset,min(roof,height),cam.position)
   aim.copy(carPosition)
   aim.y+=orbit.height??.71
   cam.lookAt(aim)

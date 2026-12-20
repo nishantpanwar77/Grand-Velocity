@@ -3,8 +3,8 @@
 // Only elevation is stored; the route table provides x, z and heading.
 import * as T from 'three'
 import {binary} from './asset.js'
-import {sidePoint,LENGTH,clamp,terrainHeight} from './route.js'
-import {alpine,winter} from './map.js'
+import {sidePoint,LENGTH,clamp,terrainHeight,widenRise} from './route.js'
+import {alpine,winter,hills} from './map.js'
 import {common} from './light.js'
 import {alpineSurface} from './alpine.js'
 
@@ -12,9 +12,10 @@ export const pitch=10
 export const lo=-1590,hi=LENGTH+1590
 // The pass ends at the lake on the left. The open roads' valleys run on both sides.
 // 16-bit indices hold 24 columns; Col Blanc spends them evenly out to its
-// lakes and walls rather than close to the road.
+// lakes and walls rather than close to the road. Colline Verdi's lakes
+// and hilltops need the same spacing.
 const winterSide=[468,420,372,326,282,240,200,160,120,80,40,4.54]
-export const offsets=winter?[...winterSide.map(v=>-v),...winterSide.slice().reverse()]:!alpine?[-468,-331,-202,-167,-121,-88,-66,-46.6,-32,-20.64,-11.02,-4.54,4.54,11.02,20.64,32,46.6,66,88,121,167,202,331,468]:
+export const offsets=winter||hills?[...winterSide.map(v=>-v),...winterSide.slice().reverse()]:!alpine?[-468,-331,-202,-167,-121,-88,-66,-46.6,-32,-20.64,-11.02,-4.54,4.54,11.02,20.64,32,46.6,66,88,121,167,202,331,468]:
   [-182,-150.5,-121,-97,-79.7,-59.7,-46.6,-32,-20.64,-11.02,-4.54,4.54,11.02,16.58,25.9,32,46.6,66,88,121,167,202,331,468]
 const columns=offsets.length
 const rows=1+(hi-lo)/pitch
@@ -55,6 +56,18 @@ vec3 winterHighland(vec3 p,vec3 n){
   float sunlit=sat(dot(n,sun));
   return cover*(bounce*(.7+.36*n.y)+keyLight*(.08+sunlit));
 }
+vec3 hillsHighland(vec3 p,vec3 n){
+  // Far fields: bright grass in long swathes, darker where the slope turns
+  // from the sun, and woods gathered on the crowns of the hills.
+  vec4 field=texture2D(fields,p.xz*.00564);
+  vec4 broad=texture2D(fields,p.xz*.0019+.37);
+  vec3 grass=mix(vec3(.2,.35,.09),vec3(.34,.5,.14),field.r*.6+broad.g*.4);
+  grass*=.9+.2*field.a;
+  float crown=smoothstep(.5,.7,broad.r*.6+field.g*.25+.15*smoothstep(150.,260.,p.y));
+  vec3 cover=mix(grass,vec3(.07,.12,.06)*(.8+.4*field.b),crown*.85);
+  float sunlit=sat(dot(n,sun));
+  return cover*(bounce*(.66+.36*n.y)+keyLight*(.08+sunlit));
+}
 vec3 alpineHighland(vec3 p,vec3 n){
   vec2 slope=vec2(-p.z+p.x*.362,p.y-p.x*.797)*.00186;
   vec3 stand=texture2D(groves,slope,-.39).rgb;
@@ -75,6 +88,7 @@ vec3 alpineHighland(vec3 p,vec3 n){
 vec3 highlandColour(vec3 p,vec3 n){
   vec3 c;
   if(winter>.5)c=winterHighland(p,n);
+  else if(hills>.5)c=hillsHighland(p,n);
   else if(desert>.5)c=desertHighland(p,n);
   else c=alpineHighland(p,n);
   return c;
@@ -131,7 +145,10 @@ export class Crinale{
       const d=lo+i*pitch
       for(const x of offsets){
         sidePoint(d,x,0,p)
-        pos[3*k]=p.x;pos[3*k+1]=elev[k]/32;pos[3*k+2]=p.z
+        // The pass survey was taken beside the two-lane road. The terrain
+        // keeps that shape and tilts with the widened verge (widenRise).
+        const tilt=alpine?widenRise(d,x,elev[k]/32):0
+        pos[3*k]=p.x;pos[3*k+1]=elev[k]/32+tilt;pos[3*k+2]=p.z
         station[k]=d
         if(i>0&&k%columns){
           const a=k-columns-1

@@ -20,7 +20,7 @@ import {Menu} from './menu.js'
 import {Duo} from './duo.js'
 import {AudioDirector,tracks} from './audio.js'
 import {DriftScore,DriftMeter,points} from './drift.js'
-import {installLandscape} from './landscape-lock.js'
+import {installLandscape,lockLandscape} from './landscape-lock.js'
 import {garage,tuneFor,hostOf,designOf} from './garage.js'
 import {currentMap,bestKey} from './map.js'
 
@@ -30,11 +30,14 @@ const canvas=document.getElementById('world')
 const loader=document.getElementById('load')
 const saveKey='strada-passo-sera-1'
 // Personal bests are per map; everything else in the save is shared.
+// Adaptive resolution is opt-in, so the chosen Graphics preset holds while
+// driving. It was saved as 'dynamic' (on by default); the new key lets those
+// saves start with it off.
 function settings(){
   const p={
-    sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
+    sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,adaptive:false,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
     steering:0,reach:1,controlSize:1,contrast:1,leftPedals:false,
-    muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,best:0,bestDesert:0,bestWinter:0,paints:garage.map(c=>c.spec.tint),designs:garage.map((c,i)=>designOf(i))
+    muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,best:0,bestDesert:0,bestWinter:0,bestHills:0,paints:garage.map(c=>c.spec.tint),designs:garage.map((c,i)=>designOf(i))
   }
   if(staging)return p
   let data
@@ -46,7 +49,7 @@ function settings(){
     if(typeof value==='boolean'&&typeof p[key]==='boolean')p[key]=value
     if(typeof p[key]==='number'&&Number.isFinite(value)){
       if(key in caps)p[key]=clamp(Math.round(value),0,caps[key])
-      else p[key]=clamp(value,0,key==='best'||key==='bestDesert'||key==='bestWinter'?1e6:1)
+      else p[key]=clamp(value,0,key==='best'||key==='bestDesert'||key==='bestWinter'||key==='bestHills'?1e6:1)
     }
   }
   p.paints=p.paints.map((col,i)=>normalizedPaint(colours,col,data.paints?.[i]))
@@ -130,7 +133,8 @@ export class Strada {
     const checkpoint=()=>this.state.pair?this.duo.checkpoint():this.journey.checkpoint(this.state,true)
     addEventListener('pagehide',checkpoint)
     addEventListener('resize',()=>{this.plan=null;this.quality();game.resize();this.invalidate()})
-    document.addEventListener('fullscreenchange',()=>{
+    for(const type of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(type,()=>{
+      this.hud.fullscreen()
       if(this.menu.page==='settings')this.menu.build()
     })
     document.addEventListener('visibilitychange',()=>{
@@ -230,15 +234,18 @@ export class Strada {
     const rate=frameRates[this.prefs.frameLimit]||60
     if(!this.plan||q!==this.plan.profile||rate!==this.plan.rate){
       g.images?.select(q)
-      this.plan=resolutionPlan(profiles[q],g.canvas.clientWidth,g.canvas.clientHeight,devicePixelRatio,rate)
+      this.plan=resolutionPlan(profiles[q],g.canvas.clientWidth,g.canvas.clientHeight,devicePixelRatio)
       Object.assign(this.plan,{profile:q,rate})
       this.autoScale=this.plan.initial
       this.cooldown=0
     }
-    const {view,scale,mirrorScale,driving}=pixelBudget(q,this.autoScale,this.still,this.prefs.dynamic)
-    if(g.view!==view||g.scale!==scale||g.mirrorScale!==mirrorScale||g.adaptive!==driving){
+    const {view,scale,mirrorScale,driving}=pixelBudget(q,this.autoScale,this.still,this.prefs.adaptive)
+    // Moving and adaptive differ: the preset holds, but the jittered
+    // drive still needs its temporal upscaler.
+    const moving=!this.still
+    if(g.view!==view||g.scale!==scale||g.mirrorScale!==mirrorScale||g.adaptive!==driving||g.moving!==moving){
       this.workTimer?.reset()
-      g.setFidelity(view,scale,mirrorScale,driving)
+      g.setFidelity(view,scale,mirrorScale,driving,moving)
     }
   }
   applyPrefs(){
@@ -270,6 +277,9 @@ export class Strada {
   async fullscreen(){
     try{
       if(document.fullscreenElement)await document.exitFullscreen()
+      else if(document.webkitFullscreenElement)document.webkitExitFullscreen()
+      // Entering also locks a phone to landscape where the browser allows it.
+      else if(matchMedia('(pointer:coarse)').matches)await lockLandscape()
       else await document.documentElement.requestFullscreen()
     }catch{this.hud.toast('Fullscreen is unavailable in this browser')}
     this.invalidate()
@@ -419,7 +429,7 @@ export class Strada {
     const elapsed=now-f.start
     if(elapsed<1160)return
     this.fps=1000*f.count/elapsed
-    if(this.prefs.dynamic&&now>this.cooldown&&f.seconds>.59){
+    if(this.prefs.adaptive&&now>this.cooldown&&f.seconds>.59){
       const next=nextScale(this.autoScale,this.plan,f,target,this.workTimer.cost())
       if(next!==this.autoScale){
         this.cooldown=now+(next>this.autoScale?3390:1060)
@@ -487,7 +497,7 @@ export class Strada {
     this.lastDraw=now
     this.dirty=false
     this.samples=1
-    const measure=!still&&this.prefs.dynamic&&this.workTimer.begin()
+    const measure=!still&&this.prefs.adaptive&&this.workTimer.begin()
     try{g.draw(s,s.time,this.menu.page?this.menu.orbit:null,still)}
     finally{if(measure)this.workTimer.end()}
   }

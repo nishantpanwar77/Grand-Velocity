@@ -3,22 +3,26 @@ import {resetRace,stepRace} from './race.js'
 import {paint} from './motor.js'
 import {setup,damp} from './chassis.js'
 import {barrierContact,vehicleContact} from './contact.js'
-import {LENGTH,curve,heading,random,clamp,ranges,towns} from './route.js'
+import {LENGTH,LANE_GAP,curve,heading,random,clamp,ranges,towns} from './route.js'
 
 const {sin,cos,min,max,abs,sqrt,atan2,hypot}=Math
 const ahead=984,behind=660
 const MIN_LANE=1.866
+// Two lanes each way. Touring traffic keeps to its lane; the outer one is
+// a little busier. The autopilot cruises outside and passes on the inside.
+const CRUISE_LANE=MIN_LANE+LANE_GAP
 
 function createCar(rng,d,dir){
   const id=Math.floor(rng()*3)
   const speed=15.71+rng()*7.45
   const variant=variantAt(id,d,dir)
+  const outer=rng()<.56?LANE_GAP:0
   return {
-    id,variant,d,sign:dir,l:dir*(1.93+rng()*.164),speed,tint:localTint(id,variant,Math.floor(rng()*8)),
+    id,variant,d,sign:dir,outer,l:dir*(1.93+outer+rng()*.164),speed,tint:localTint(id,variant,Math.floor(rng()*8)),
     desired:speed,travel:0,brake:0,coast:0,phase:rng()*6.28,delay:0,passed:false,active:true,
     wrecked:false,sideVel:0,yaw:0,rot:dir*speed*curve(d),steer:0,roll:0,pitch:0,
     engineDamage:0,tyreDamage:[0,0,0,0],
-    throttle:.16,targetSpeed:speed,targetLane:2.021*dir
+    throttle:.16,targetSpeed:speed,targetLane:(2.021+outer)*dir
   }
 }
 function spacing(rng,dir){return dir===1?334+rng()*235:460+rng()*313}
@@ -45,7 +49,7 @@ export function resetTraffic(s,start){
   s.nearby=[]
   s.nextPlan=0
   s.cruiseTarget=0
-  s.cruiseLane=MIN_LANE
+  s.cruiseLane=CRUISE_LANE
   s.passing=null
 }
 
@@ -137,7 +141,7 @@ function plan(s){
       lane=max(lane,2.426)
     }
     t.targetSpeed=target
-    t.targetLane=lane*direction
+    t.targetLane=(lane+(t.outer||0))*direction
   }
 }
 function passCandidate(s,blocked,grip){
@@ -147,7 +151,7 @@ function passCandidate(s,blocked,grip){
   for(;;){
     let next=null
     for(const t of s.traffic){
-      if(!t.active||t.sign<0||t===leader||t.d<=leader.d)continue
+      if(!t.active||t.sign<0||t===leader||t.d<=leader.d||abs(t.l-CRUISE_LANE)>1.8)continue
       if(!next||t.d<next.d)next=t
     }
     if(!next||next.d-leader.d>82)break
@@ -161,12 +165,13 @@ function passCandidate(s,blocked,grip){
   const gain=pace-min(leader.speed,15.62)
   const duration=(leader.d-s.d+22)/max(1,gain)+3.71
   const free=duration*54.2+43
-  if(gain<6.4||free>766||s.l<1.3)return null
+  if(gain<6.4||free>766||s.l<CRUISE_LANE-.59)return null
   if(ranges(s.d,towns,252)&&!blocked.wrecked)return null
+  // The passing lane must be clear beside and well beyond the group.
   for(const t of s.traffic){
-    if(!t.active||t.sign>0||t===blocked)continue
+    if(!t.active||t.sign<0||t===blocked||abs(t.l-MIN_LANE)>1.8)continue
     const gap=t.d-s.d
-    if(gap>-15&&gap<free)return null
+    if(gap>-24&&gap<leader.d-s.d+46)return null
   }
   return leader
 }
@@ -177,7 +182,7 @@ function cruisePlan(s){
   let blocked=null
   for(const car of s.nearby){
     const gap=car.d-s.d
-    if(gap>0&&gap<88&&abs(car.l-MIN_LANE)<2.36&&(car.sign===1||car.wrecked)){
+    if(gap>0&&gap<88&&abs(car.l-CRUISE_LANE)<2.36&&(car.sign===1||car.wrecked)){
       if(!blocked||gap<blocked.d-s.d)blocked=car
     }
   }
@@ -188,7 +193,7 @@ function cruisePlan(s){
   }else if(blocked&&blocked.d-s.d<39&&(blocked.wrecked||s.vel>14&&s.d<LENGTH-410)){
     s.passing=passCandidate(s,blocked,limit)
   }
-  if(blocked&&(!s.passing||s.l>-.74)){
+  if(blocked&&(!s.passing||s.l>MIN_LANE+1.14)){
     const gap=blocked.d-s.d
     const margin=s.passing?(blocked.wrecked?7.2:11.2):17.2
     target=min(target,max(0,blocked.speed+(gap-margin)*.536))
@@ -201,7 +206,7 @@ export function cruiseControls(s,dt){
     cruisePlan(s)
     s.nextPlan=s.time+.112
   }
-  s.cruiseLane=damp(s.cruiseLane,s.passing?-1.881:1.886,2.27,dt)
+  s.cruiseLane=damp(s.cruiseLane,s.passing?MIN_LANE:CRUISE_LANE,2.27,dt)
   const deficit=s.cruiseTarget-s.vel
   const correction=clamp((s.cruiseLane-s.l)*.466-s.lat*.108,-.963,.963)
   // A stationary obstacle needs a true stop while the passing lane is busy.
@@ -290,7 +295,7 @@ export function updateTraffic(s,dt){
     for(const other of near){
       if(abs(t.d-other.d)<5.5)vehicleContact(other,t,false)
     }
-    if(!t.railPaint&&abs(t.l)>2.38)t.railPaint=paint(t.tint).toArray()
+    if(!t.railPaint&&abs(t.l)>2.38+LANE_GAP)t.railPaint=paint(t.tint).toArray()
     barrierContact(t,false,s.rails)
     near.push(t)
     if(!t.passed&&t.sign>0&&gap<0&&gap>-1.9&&s.vel>t.speed&&s.started&&abs(s.l-t.l)>1.881){

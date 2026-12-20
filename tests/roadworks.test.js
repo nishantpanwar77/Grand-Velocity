@@ -10,6 +10,7 @@ import {sampleRide} from '../src/ride.js'
 import {Drive,TICK} from '../src/drive.js'
 import {setup} from '../src/chassis.js'
 import {AcousticCues} from '../src/sonic-cues.js'
+import {WIDEN} from '../src/route.js'
 
 test('All fittings retain the Blender profile and indexed near and far geometry',()=>{
   const keys=['bollard','cat','terminal','brace','timber','drain','button']
@@ -95,7 +96,7 @@ test('No drain overlaps a stud, and bridges, towns and tunnels have their own su
 })
 
 test('A shoulder fitting announces each axle once at speed and in reverse, never in the lane',()=>{
-  for(const [start,speed,l,steel] of [[7,64,3.19,false],[13,-11,-3.19,false],[19,54,3.32,true],[7,62,1.69,false]]){
+  for(const [start,speed,l,steel] of [[7,64,3.19+WIDEN,false],[13,-11,-3.19-WIDEN,false],[19,54,3.32+WIDEN,true],[7,62,1.69,false]]){
     const s=new Drive()
     s.trafficEnabled=false
     s.reset(start)

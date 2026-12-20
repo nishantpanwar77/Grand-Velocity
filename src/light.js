@@ -4,7 +4,7 @@ import {climate} from './climate.js'
 import {materialImage} from './surface-images.js'
 import {tunnelLampColors} from './tunnels-light.js'
 import {mix,smooth,tunnels,ranges,tunnelShade,altitude} from './route.js'
-import {desert,winter} from './map.js'
+import {desert,winter,hills} from './map.js'
 
 export const surfaceFiles=['weather','chip','fields','beads','bark','schist','slate','groves','treeline.webp','luce.webp','tramonto.webp','aretes.webp']
 export async function fetchMaps(names,onLoad,images){
@@ -31,7 +31,7 @@ export class LightRig {
       probe:U(null),mirrorMap:U(null), mirrorVP:U(M()),
       terrainReach:U(new T.Vector2(930,467)),
       clock:U(0),dusk:U(0),seaGate:U(0),waterLevel:U(0),rangeShift:U(0),
-      desert:U(desert?1:0),winter:U(winter?1:0),desertFloor:U(0),
+      desert:U(desert?1:0),winter:U(winter?1:0),hills:U(hills?1:0),desertFloor:U(0),
       damp:U(1), rain:U(0), rainCloud:U(0), canopySample:U(new T.Vector2()),under:U(0), tunnelHue:U(V(.98,.90,.76)), odometer:U(0), forest:U(0), sight:U(650),
       eyePos:U(V()),playerPos:U(V()),playerDir:U(V()), brakePower:U(0),lampsOn:U(0),wind:U(0),
       lampOutput:U(lampField()),
@@ -85,6 +85,17 @@ export class LightRig {
       b.set(b.x*1.12,b.y*1.16,b.z*1.22)
       u.desertFloor.value=altitude(d)-2.5
     }
+    if(hills){
+      // Clear summer air over the fields: warm sun, a soft blue haze and
+      // green light bounced up from the grass. The meadows below the
+      // horizon sit under the road.
+      const k=u.keyLight.value,b=u.bounce.value,m=u.mist.value
+      u.seaGate.value=0
+      k.set(k.x*1.02,k.y*1.03,k.z*.97)
+      m.set(m.x*.97,m.y*1.01,m.z*1.03)
+      b.set(b.x*.98,b.y*1.08,b.z*.9)
+      u.desertFloor.value=altitude(d)-2.5
+    }
     u.under.value=tunnelShade(d)
     u.odometer.value=d
     const tunnel=ranges(d,tunnels,281)
@@ -110,7 +121,7 @@ uniform mat4 shadeLastVP;
 uniform float shadeHistory;
 uniform sampler2D fields;
 uniform mat4 shadeVP;
-uniform float shadePixel,passId,dusk,clock,rangeShift,under,sight,forest,rainCloud,desert,winter;
+uniform float shadePixel,passId,dusk,clock,rangeShift,under,sight,forest,rainCloud,desert,winter,hills;
 float sat(float x){return clamp(x,0.,1.);}
 float sq(float x){return x*x;}
 vec3 safeNorm(vec3 x){return x*inversesqrt(max(1.e-8,dot(x,x)));}
@@ -230,7 +241,7 @@ vec3 mountain(vec3 d,float u,float angle,vec3 sky){
   // the undistorted shape of individual peaks at the water's edge.
   float sea=seaGate*smoothstep(-.86,.513,-d.x+max(0.,d.z)*.18);
   // Desert ranges sit lower and farther away than the Alps.
-  float relief=.947/(1.+sea*sea*(3.74+1.62*cosSun))*mix(1.,.64,desert)*mix(1.,1.14,winter);
+  float relief=.947/(1.+sea*sea*(3.74+1.62*cosSun))*mix(1.,.64,desert)*mix(1.,1.14,winter)*mix(1.,.46,hills);
   vec2 suv=vec2(ua,(angle/relief+.051)/.47);
   vec4 mountain=textureLod(aretes,suv,passId*.75+.03);
   // Resolve the cold snow flutes against the warmer western faces.
@@ -252,6 +263,15 @@ vec3 mountain(vec3 d,float u,float angle,vec3 sky){
     float face=smoothstep(.16,.64,lit);
     vec3 rock=mix(vec3(.4,.31,.32),vec3(.79,.57,.41),face);
     ridge=mix(rock,fogTint(d)*1.02,.34+.22*(1.-summit));
+  }
+  if(hills>.5){
+    // Colline Verdi: the ranges lie low as rolling green hills, sunlit
+    // grass on the faces and dark woods along their crowns.
+    float face=smoothstep(.1,.62,lit);
+    vec3 grass=mix(vec3(.13,.24,.08),vec3(.37,.52,.16),face);
+    float woods=smoothstep(.42,.66,broad.g*.6+mountain.r*.4+.22*summit);
+    vec3 green=mix(grass,vec3(.07,.13,.07)*(.8+.5*face),woods*.7);
+    ridge=mix(green,fogTint(d)*1.02,.26+.3*(1.-summit));
   }
   vec3 warm=vec3(1.,.59,.281)*cosSun;
   ridge=mix(ridge,ridge*vec3(.574,.547,.641)+warm*.29,dusk);
@@ -318,6 +338,31 @@ vec3 snowfield(vec3 d,vec3 camera){
     c=mix(c,frozen,ice);
   }
   float haze=1.-exp(-t*(.00072+rainCloud*.00581));
+  float falloff=smoothstep(.64,1.,t/sight);
+  c=mix(c,fogTint(d),haze+falloff*(1.-haze)*.56);
+  if(d.y>-.02)c=mix(atmosphere(d),c,smoothstep(0.,.02,-d.y));
+  return c;
+}
+// Colline Verdi: below the horizon the fields run on to the hills, broken
+// by dark woods and lakes that mirror the sky.
+vec3 meadows(vec3 d,vec3 camera){
+  float h=max(1.5,camera.y-desertFloor);
+  float t=h/max(.00002,-d.y);
+  vec2 p=camera.xz+d.xz*t;
+  float lod=clamp(log2(t*.0035),0.,6.)+passId;
+  vec4 a=textureLod(fields,p*.0011,lod);
+  vec4 b=textureLod(fields,p*.0067,lod+1.);
+  vec3 grass=mix(vec3(.17,.3,.08),vec3(.33,.48,.13),smoothstep(.3,.8,b.r));
+  vec3 c=grass*(bounce*1.05+keyLight*(.07+max(0.,sun.y)*1.1));
+  float woods=smoothstep(.58,.72,a.g*.75+b.a*.25);
+  c=mix(c,vec3(.05,.09,.05)*(bounce*1.3+keyLight*.35),woods*.8);
+  float water=smoothstep(.72,.75,a.r*.82+b.g*.18);
+  if(water>.001){
+    vec3 sky=atmosphere(vec3(d.x,-d.y,d.z));
+    vec3 pond=mix(vec3(.05,.12,.13)*(bounce+keyLight*.15),sky,.3+.5*pow(1.+d.y,10.));
+    c=mix(c,pond,water);
+  }
+  float haze=1.-exp(-t*(.00076+rainCloud*.00581));
   float falloff=smoothstep(.64,1.,t/sight);
   c=mix(c,fogTint(d),haze+falloff*(1.-haze)*.56);
   if(d.y>-.02)c=mix(atmosphere(d),c,smoothstep(0.,.02,-d.y));
@@ -414,6 +459,7 @@ export function makeSky(u){
         if(d.y<-.00001 && cameraPosition.y>0.){
           if(desert>.5)c=sands(d,cameraPosition);
           else if(winter>.5)c=snowfield(d,cameraPosition);
+          else if(hills>.5)c=meadows(d,cameraPosition);
           else c=lake(d,cameraPosition);
         }else c=atmosphere(d);
         gl_FragColor=vec4(c,1.);

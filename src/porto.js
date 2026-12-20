@@ -2,6 +2,7 @@
 // See art/porto.py for the waterline survey and named, editable boats.
 import * as T from 'three'
 import {binary} from './asset.js'
+import {widenAnchor} from './route.js'
 import {common} from './light.js'
 
 const vertex=/*glsl*/`
@@ -145,6 +146,7 @@ export async function loadPorto(u){
   const root=new T.Group()
   root.name='Porto di San Luca'
   root.position.set(east,0,-north)
+  widenAnchor(root.position,8200,9500,true)
   root.rotation.y=angle
   root.visible=false
   const mesh=new T.Mesh(geometry,material)

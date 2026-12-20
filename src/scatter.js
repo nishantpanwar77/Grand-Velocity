@@ -5,8 +5,9 @@ import {streamStone} from './creek.js'
 import {drift,creekExtent,creekHead,creekWidth,CHUNK,TAU,blend,bridges,towns,tunnels,forests,ranges,stageAt,random,noise,groundPoint,roadPoint,mix,smooth,heading,grade,bank,clamp} from './route.js'
 
 import {cuts} from './verge-ground.js'
-import {alpine,winter} from './map.js'
+import {alpine,winter,hills} from './map.js'
 import {winterGrove} from './winter-grove.js'
+import {hillsGrove} from './hills-grove.js'
 import {underplant} from './underplant.js'
 import {beds} from './bedding.js'
 import {footholds} from './argine-sites.js'
@@ -55,6 +56,8 @@ export function scatter(index){
   // Col Blanc plants the same forest kit in its own winter woods. Mesa
   // Seca has none: its cacti and houses are placed by desert.js.
   if(winter)return winterGrove(index,sampler())
+  // Colline Verdi: woods on the hilltops, open fields and flowery verges.
+  if(hills)return hillsGrove(index,sampler())
   if(!alpine)return new Float32Array(0)
   const start=index*CHUNK,end=start+CHUNK
   const rng=random(index*359+7878),u=(a,b)=>a+(b-a)*rng()

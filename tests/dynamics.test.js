@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Drive,TICK} from '../src/drive.js'
-import {heading,LENGTH,STAGE,random} from '../src/route.js'
+import {heading,LENGTH,STAGE,random,WIDEN} from '../src/route.js'
 import {setup} from '../src/chassis.js'
 import {lineup} from '../src/motor.js'
 import {roadWidth,barrierContact,vehicleContact} from '../src/contact.js'
@@ -300,7 +300,9 @@ test('A trial needs steering, starts with throttle and stops timing at the finis
 
 test('Following traffic queues behind a stopped vehicle without touching it',()=>{
   const {s,get}=fixture({start:8500,traffic:true})
-  const queue=s.traffic.find(t=>t.sign===1&&t.d<s.d)
+  // The nearest car behind the parked player keeps to its (inner) lane.
+  const queue=s.traffic.filter(t=>t.sign===1&&t.d<s.d).sort((a,b)=>b.d-a.d)[0]
+  if(queue.outer){queue.l-=queue.outer;queue.targetLane-=queue.outer;queue.outer=0}
   advance(s,42)
   assert.ok(queue.active&&queue.speed<.05&&queue.brake>.9)
   assert.ok(s.d-queue.d>6&&s.d-queue.d<12)
@@ -320,8 +322,8 @@ test('Following traffic queues behind a stopped vehicle without touching it',()=
 test('Traffic responds to a stationary wreck independently of the player',()=>{
   const {s}=fixture({start:600,traffic:true})
   const [blocker,follower]=s.traffic
-  Object.assign(blocker,{d:s.d+68,speed:0,sign:1,l:2,rot:0,wrecked:true})
-  Object.assign(follower,{d:s.d+11,speed:22,sign:1,l:2,rot:0})
+  Object.assign(blocker,{d:s.d+68,speed:0,sign:1,l:2,outer:0,rot:0,wrecked:true})
+  Object.assign(follower,{d:s.d+11,speed:22,sign:1,l:2,outer:0,rot:0})
   s.traffic=[blocker,follower]
   s.updateTraffic(0)
   for(let i=0;i<2400;i++){
@@ -391,7 +393,7 @@ test('Rapid changes to all controls keep body motion finite and inside the road 
       const d=s.d,l=s.l
       s.tick(input)
       assert.ok(Number.isFinite(s.vel+s.sideVel+s.rpm+s.yaw+s.ay+s.ax+s.roll+s.pitch+s.rot+s.slip+s.tcs+s.abs+s.camYaw))
-      assert.ok(abs(s.l)<3.9&&abs(s.yaw)<1.45)
+      assert.ok(abs(s.l)<3.9+WIDEN&&abs(s.yaw)<1.45)
       assert.ok(hypot(s.d-d,s.l-l)<.89)
       if(s.wrecked&&s.wreckTime>1.5)s.recover()
     }

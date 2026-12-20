@@ -5,7 +5,7 @@ import * as T from 'three'
 import {Riva} from '../src/riva.js'
 import {SITE,shoreline} from '../src/riva-sites.js'
 import {habitatData} from '../src/nature.js'
-import {roadPoint,groundPoint,grade,bank,heading,bridges,tunnels,towns,ranges} from '../src/route.js'
+import {roadPoint,groundPoint,grade,bank,heading,bridges,tunnels,towns,ranges,layout} from '../src/route.js'
 import {cuts} from '../src/verge-ground.js'
 import {roadSigns,signPocket} from '../src/sign-sites.js'
 import {kits} from '../src/sign-kits.js'
@@ -39,13 +39,16 @@ function lateralOffset(p,d){
   return (p.x-at.x)*Math.cos(heading(d))+(p.z-at.z)*Math.sin(heading(d))
 }
 function beneath(p,d){
-  const s=Math.floor(d*.5)*2,side=Math.sign(lateralOffset(p,d))
+  const side=Math.sign(lateralOffset(p,d))
   const ray=new T.Ray(new T.Vector3(p.x,500,p.z),new T.Vector3(0,-1,0)),hit=new T.Vector3()
-  for(let i=1;i<cuts.length;i++){
-    const x=vertex(s,i,side),y=vertex(s,i-1,side)
-    const a=x.x<y.x?x:y,b=x.x<y.x?y:x
-    const c=vertex(s+2,x.x<y.x?i-1:i,side),e=vertex(s+2,x.x<y.x?i:i-1,side)
-    if(ray.intersectTriangle(a,b,e,false,hit)||ray.intersectTriangle(b,c,e,false,hit))return hit.y
+  // A site exactly on a row of the mesh may fall to the cell on either side.
+  for(const s of [Math.floor(d*.5)*2,Math.floor(d*.5)*2-2]){
+    for(let i=1;i<cuts.length;i++){
+      const x=vertex(s,i,side),y=vertex(s,i-1,side)
+      const a=x.x<y.x?x:y,b=x.x<y.x?y:x
+      const c=vertex(s+2,x.x<y.x?i-1:i,side),e=vertex(s+2,x.x<y.x?i:i-1,side)
+      if(ray.intersectTriangle(a,b,e,false,hit)||ray.intersectTriangle(b,c,e,false,hit))return hit.y
+    }
   }
   return -Infinity
 }
@@ -217,7 +220,7 @@ test('The dry cut and open grove retain small rooted clumps within the same thre
     for(let i=0;i<rows.length;i+=SITE){
       const d=rows[i+17]
       p.fromArray(rows,i+12)
-      const lateral=lateralOffset(p,d)
+      const lateral=layout(lateralOffset(p,d))
       if(d>3&&d<11&&lateral>5.4&&lateral<6.6)counts[0][id]++
       if(d>394&&d<403&&lateral>11&&lateral<20)counts[1][id]++
     }

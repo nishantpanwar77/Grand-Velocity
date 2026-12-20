@@ -30,6 +30,8 @@ export const OUT_DIR = new URL('../../public/models/cars/', import.meta.url);
 
 const P1GTR = 'McLaren_P1GTRRewardRecycled_2015', W1 = 'W1McLaren_W1_2025', GTR = 'gtrNissan_LBGTRType2_2017';
 const P911 = 'PorschePorsche_911GT3RRennsport_2023', AMG = 'amgMercedesAMG_GT3_2020';
+const ZONDA = 'Pagani_ZondaCinqueRoadsterRewardRecycled_2010', HUAYRA = 'tempestaPagani_Huayra_2014', CHIRON = 'CH1Bugatti_ChironSuperSportWRE_2020';
+const LYKAN = 'WMotors_LykanHyperSportRewardRecycled_2015', M8 = 'BMW_M8RewardRecycled_2020', ADRO = 'adroToyota_GRSupraV2TNR3_2021';
 const K = 0.006; // near-black, linear
 
 export const VEHICLES = [
@@ -200,5 +202,72 @@ export const VEHICLES = [
     // one material for everything, lamps only in its emissive map: split so the rear lamps can act as brake lights
     split: ['Rickshaw'], head: ['Rickshaw#front'], tail: ['Rickshaw#rear'], matFix: { 'Rickshaw#rear': { emissive: [1, 0.08, 0.04] } },
     notes: 'stylised proportions: scaled by height (about 1.8 m), not by a real wheelbase',
+  },
+  {
+    id: 'zonda-cinque', src: '2009_pagani_zonda_cinque.glb', wheelbase: 2.73, forward: '+z',
+    identity: 'Pagani Zonda Cinque (2009), white over exposed carbon with a red stripe', eye: [0.37, 0.96, 0.1],
+    paint: ['MAT_Zonda_Cinque_Coupe_Metallic_Orange'],
+    rimSplit: [ZONDA + '_Wheel1A_3D_3DWheel1B_Material'], rim: [ZONDA + '_Wheel1A_3D_3DWheel1B_Material#rim'],
+    split: ['MAT_Lights'], head: ['MAT_Lights#front'], tail: ['MAT_Lights#rear'],
+  },
+  {
+    id: 'huayra', src: '2014_pagani_huayra.glb', wheelbase: 2.795, forward: '+z', eye: [0.379, 0.975, 0.08],
+    paint: [HUAYRA + 'Paint_Material1'],
+    rimSplit: [HUAYRA + '_Wheel1D_3D_3DWheel1D_Material1'], rim: [HUAYRA + '_Wheel1D_3D_3DWheel1D_Material1#rim'],
+    split: [HUAYRA + 'LightA_Material1'], head: [HUAYRA + 'LightA_Material1#front'], tail: ['red_glass', HUAYRA + 'LightA_Material1#rear'],
+  },
+  {
+    id: 'chiron-ss', src: '2021_bugatti_chiron_super_sport_300.glb', wheelbase: 2.711, forward: '+z',
+    identity: 'Bugatti Chiron Super Sport 300+ (2019-21), exposed black carbon with orange stripes', eye: [0.39, 0.98, 0],
+    // the body is exposed carbon ('Carbon1'): it is paint too, so Custom paint colours the whole car and not just the stripes
+    paint: [CHIRON + 'Paint_Material1', CHIRON + 'Carbon1_Material1'],
+    rimSplit: [CHIRON + '_Wheel1A_3D_3DWheel1A_Material1'], rim: [CHIRON + '_Wheel1A_3D_3DWheel1A_Material1#rim'],
+    split: [CHIRON + 'LightA_Material1'], head: [CHIRON + 'LightA_Material1#front'], tail: ['RED_GLASS', CHIRON + 'LightA_Material1#rear'],
+  },
+  {
+    id: 'bolide', src: '2025_bugatti_bolide.glb', wheelbase: 2.75, forward: '+z', eye: [0.38, 0.84, 0.05],
+    // one texture atlas ('main1') holds the whole blue-and-carbon livery: Custom paint colours all of it
+    paint: ['main1'], rimSplit: ['misc1'], rim: ['misc1#rim'],
+    split: ['emis'], head: ['emis#front'], tail: ['emis#rear'],
+  },
+  {
+    id: 'sf90', src: '2020_ferrari_sf90_stradale.glb', wheelbase: 2.65, forward: '+z', eye: [0.38, 0.965, 0.04],
+    paint: ['modelMAT_Carpaint_ROSSO_CORSA1'], rim: ['fer1Ferrari_SF90Stradale_2020_Wheel1A_3D_3DWheel2A_Material1'],
+    split: ['modelMAT_Lights1'], head: ['modelMAT_Lights1#front'], tail: ['red_glass', 'modelMAT_Lights1#rear'],
+  },
+  {
+    id: 'lykan', src: '2015_w_motors_lykan_hypersport.glb', wheelbase: 2.63, forward: '+z', eye: [0.355, 0.98, -0.08],
+    paint: [LYKAN + 'Paint_Material'], rim: ['material'], tyre: ['tire'],
+    split: [LYKAN + 'LightA_Material'], head: [LYKAN + 'LightA_Material#front'], tail: [LYKAN + 'LightA_Material#rear'],
+  },
+  {
+    id: 'lykan-halloween', src: 'w_motors_lykan_hypersport_halloween_edition.glb', wheelbase: 2.63, forward: '+z',
+    identity: 'W Motors Lykan HyperSport, Halloween edition (Asphalt 8 game model), white widebody', eye: [0.38, 1.0, -0.2],
+    // 'Material.009' (lamp glows) also holds two long headlight beam cards that stick 1.2 m out of the nose
+    dropBoxes: [[[-1.5, -0.5, 2.5], [1.5, 2, 4.5]]],
+    paint: ['Material.001'], rimSplit: ['Material.005'], rim: ['Material.005#rim'], tyre: ['Material.010'],
+    split: ['Material.009'], head: ['Material.009#front'], tail: ['Material.009#rear'],
+  },
+  {
+    id: 'viper-acr', src: '2016_dodge_viper_acr.glb', wheelbase: 2.51, forward: '+z', eye: [0.366, 1.0, -0.3],
+    paint: ['CarPaint_AO_1'], rim: ['rims_AO'], tyre: ['tire'],
+    split: ['glass_light'], head: ['glass_light#front'], tail: ['emiss', 'glass_light#rear'],
+  },
+  {
+    id: 'bmw-m8', src: 'bmw_m8_competition_widebody.glb', wheelbase: 2.827, forward: '-z', eye: [0.409, 1.08, -0.35],
+    identity: 'BMW M8 Competition coupe (2020), widebody tuner build, grey with F7THY livery',
+    paint: [M8 + 'Paint_Material'], rim: ['rim.001'], tyre: ['tire.001'],
+    split: [M8 + 'LightA_Material'], head: ['whitelight', M8 + 'LightA_Material#front'], tail: ['redlight', M8 + 'LightA_Material#rear'],
+  },
+  {
+    id: 'supra-adro', src: '2025_toyota_gr_supra_adro_widebody_kit.glb', wheelbase: 2.47, forward: '+z', eye: [0.411, 1.04, -0.45],
+    identity: 'Toyota GR Supra (2025) with the ADRO widebody kit, green',
+    paint: [ADRO + 'PaintTNR_Material1'], rim: ['rimMI_ChangeA_Rim_20000908'], tyre: ['rims_TNRRims_142A18WaTireBlur_Material1'],
+    split: [ADRO + 'LightD_Material1'], head: [ADRO + 'LightD_Material1#front'], tail: ['red_glass', ADRO + 'LightD_Material1#rear'],
+  },
+  {
+    id: 'ferrari-sf26', src: '2026_ferrari_sf-26.glb', wheelbase: 3.4, forward: '+z', f1: true, livery: true, eye: [0, 0.9, 0.15],
+    identity: 'Ferrari SF-26 Formula 1 car (2026), red/white livery, driver in cockpit',
+    paint: ['sf25_paints'], rim: ['sf25_wheel_hub'], tyre: ['tyre_tread', 'tyre_sides'], tail: ['rear_light.001'],
   },
 ];

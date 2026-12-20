@@ -5,6 +5,18 @@ import {streamFrag,ripple} from './creek-shaders.js'
 import {common} from './light.js'
 import {soilGLSL} from './soil-view.js'
 import {forestGLSL} from './bosco.js'
+import {WIDEN,EDGE_LINE,LANE_LINE,lateral} from './route.js'
+
+// Four lanes, in true metres: a double centre line, dashed lane lines and
+// the solid edge line. Shoulder, gutter and seal follow the moved edge.
+const f=x=>x.toFixed(4)
+const lanes=`
+#define WIDEN ${f(WIDEN)}
+#define EDGE_LINE ${f(EDGE_LINE)}
+#define LANE_LINE ${f(LANE_LINE)}
+#define CENTRE_LINE .13
+#define LAMP_ROW ${f(lateral(2.42))}
+`
 
 const worldVertex=ripple+/*glsl*/`
 invariant gl_Position;
@@ -71,7 +83,7 @@ vec3 localLight(vec3 w,vec3 p,vec3 axis,float brake,float lamps,float grain,vec4
   float rear=smoothstep(-.446,.446,q.x);
   return tail*mix(bulbs.z,bulbs.w,rear)+head*cone*mix(bulbs.x,bulbs.y,project);
 }`
-const roadFrag=/*glsl*/`
+const roadFrag=lanes+/*glsl*/`
 uniform sampler2D chip,weather,mirrorMap;
 uniform mat4 mirrorVP;
 uniform float damp,rain;
@@ -96,6 +108,7 @@ void main(){
   float dist=length(v);
   v/=dist;
   float lane=abs(coord.x);
+  float rim=lane-WIDEN;
   float d=coord.y;
   vec2 uv=vec2(coord.x,d);
   if(passId>1.5){
@@ -104,7 +117,7 @@ void main(){
     vec4 chipTex=texture2D(chip,uv*.213);
     vec4 rainTex=texture2D(weather,uv*vec2(.087,.071));
     vec3 pavement=vec3(.305,.3,.296)+(chipTex.b-.5)*.212;
-    float mark=step(abs(lane-3.937),.057)+step(lane,.057)*step(abs(mod(d+5.,9.)-4.5),1.71);
+    float mark=step(abs(lane-EDGE_LINE),.057)+step(abs(lane-CENTRE_LINE),.055)+step(abs(lane-LANE_LINE),.057)*step(abs(mod(d+5.,9.)-4.5),1.71);
     pavement+=vec3(.349,.332,.312)*mark;
     pavement*=1.-rainTex.g*.378*damp;
     pavement*=bounce*.974+keyLight*.379*surfaceLight(P,norm);
@@ -122,8 +135,8 @@ void main(){
   float fine=(rock.b-.5)*.8+(grit.b-.5)*.58;
   float large=(top.r-.5)*.55+(shape.z-.5)*.45;
   float grain=large+fine;
-  float shoulder=smoothstep(3.63,4.52,lane+.19*grain);
-  float sideGutter=smoothstep(3.85,4.334,lane+grain*.07);
+  float shoulder=smoothstep(3.63,4.52,rim+.19*grain);
+  float sideGutter=smoothstep(3.85,4.334,rim+grain*.07);
   float laneWear=.5+.5*sin(lane*3.59+.3+shape.x*.49);
   float wear=smoothstep(.03,1.,laneWear)*smoothstep(.19,.62,lane)*(1.-shoulder);
   float inside=max(paint.r,max(paint.g,paint.b));
@@ -136,20 +149,22 @@ void main(){
   float shadow=shading*shading;
   vec3 amb=bounce*(.847+.306*norm.y+.055*norm.x)*mix(1.,.377,inside);
   float lampPhase=.5-.5*cos(d*.7853981634);
-  float pool=exp(-.094*sq(lane-2.42));
+  float pool=exp(-.094*sq(lane-LAMP_ROW));
   amb+=max(paint,vec3(0.))*(.264+.511*lampPhase)*(.39+.61*pool);
   vec3 sunColor=keyLight*(.32+.41*max(0.,dot(norm,sun)));
   vec3 base=mix(vec3(.321,.317,.318),vec3(.373,.347,.309),sideGutter);
   base+=large*.159+fine*.285;
   base*=1.-.091*wear-.19*moisture-.16*puddle;
   base-=top.a*.131;
-  // Worn thermoplastic paint with antialiased edges and intermittent centre line.
+  // Worn thermoplastic paint with antialiased edges: a double centre line,
+  // broken lane lines between each pair of lanes and the solid edge line.
   float fw=max(.002,fwidth(coord.x));
   float broken=1.-smoothstep(1.692,1.72+fwidth(d),abs(mod(d+5.,9.)-4.5));
   float x=lane+grain*.008;
-  float edge=1.-smoothstep(.049-fw*.52,.06+fw*.54,abs(x-3.937));
-  float stripe=1.-smoothstep(.05-fw*.45,.062+fw*.57,x);
-  float lines=max(edge,stripe*broken);
+  float edge=1.-smoothstep(.049-fw*.52,.06+fw*.54,abs(x-EDGE_LINE));
+  float centre=1.-smoothstep(.05-fw*.45,.062+fw*.57,abs(x-CENTRE_LINE));
+  float stripe=1.-smoothstep(.05-fw*.45,.062+fw*.57,abs(x-LANE_LINE));
+  float lines=max(max(edge,centre),stripe*broken);
   lines*=smoothstep(-.44,-.16,fine+.41*large-top.a*.57);
   base=mix(base,vec3(.812,.79,.719)+grain*.29,lines*.83);
   // Depth and footprint of the deck combs are tied to the same bay
@@ -159,7 +174,7 @@ void main(){
     // Timing transponders read the centre of each stripe. Scrub away a
     // little of the temporary chalk on the same wheel tracks as the road.
     float split=abs(d-round(d/4000.)*4000.);
-    float border=1.-smoothstep(3.783-fw,3.8+fw,x);
+    float border=1.-smoothstep(3.783-fw,3.8+fw,x-WIDEN);
     float cover=border*smoothstep(-.493,-.172,fine+.41*large-top.a*.57)*(1.-wear*.235);
     if(d>23995.&&d<24005.){
       // A three-rank chequer, filtered analytically down to the horizon.
@@ -193,9 +208,9 @@ void main(){
     puddle*=1.-bed;
     moisture=mix(moisture,.21,bed);
   }
-  float seal=1.-smoothstep(.006,.015,abs(x-4.106));
+  float seal=1.-smoothstep(.006,.015,abs(x-WIDEN-4.106));
   base*=1.-.15*seal;
-  float occlusion=1.-.44*smoothstep(3.96,4.588,lane)-.109*shoulder;
+  float occlusion=1.-.44*smoothstep(3.96,4.588,rim)-.109*shoulder;
   float ao;
   vec3 artificial=localLight(P,playerPos,playerDir,brakePower,max(inside,lampsOn),grain,lampOutput[0],ao);
   if(crashLight.w>0.){
@@ -251,7 +266,7 @@ void main(){
     vec3 ray=R*(6.28/h);
     float rx=coord.x+dot(ray.xz,vec2(-playerDir.z,playerDir.x));
     float rs=d+dot(ray,playerDir);
-    float width=abs(abs(rx)-2.42);
+    float width=abs(abs(rx)-LAMP_ROW);
     float dl=abs(mod(rs,8.)-4.);
     float bar=exp(-width*.94-max(0.,dl-1.12)*.81);
     c+=paint*(.07*pool*lampPhase+bar*(.048+.205*puddle))*smoothstep(.06,.434,h);
@@ -273,6 +288,7 @@ void main(){
     vec3 hill=mix(vec3(.293,.269,.221),vec3(.204,.238,.084),smoothstep(.142,.862,n.y));
     if(desert>.5)hill=mix(vec3(.5,.32,.22),vec3(.62,.49,.35),smoothstep(.45,.85,n.y));
     if(winter>.5)hill=mix(vec3(.3,.31,.33),vec3(.8,.84,.89),smoothstep(.5,.78,n.y));
+    if(hills>.5)hill=mix(vec3(.15,.25,.08),vec3(.27,.44,.1),smoothstep(.5,.85,n.y));
     float small=texture2D(fields,P.xz*.17).r;
     hill*=.83+.294*small;
     if(alpine>.04)hill=mix(hill,firn(small,.52),snowDepth(P,n,alpine,small,paint.r));
@@ -393,6 +409,29 @@ void main(){
     vec3 slush=mix(vec3(.4,.41,.43),vec3(.6,.62,.65),flint.b)*(.86+.3*detail+.2*fine);
     col=mix(bareRock,slush,shoulderBand);
     snow=(1.-bare)*(1.-.82*shoulderBand*smoothstep(.35,.6,flint.a*.6+large.g*.4+.15));
+  }
+  if(hills>.5){
+    // Colline Verdi: a thick sward over every field, brighter where it
+    // catches the sun, combed into long drill rows that bend with the
+    // swells. Tall pale grass lines the verge above a dusty shoulder.
+    float tuft=large.r*.5+stone.a*.3+rock.b*.2;
+    vec3 sward=mix(vec3(.11,.23,.045),vec3(.25,.44,.085),smoothstep(.25,.8,tuft));
+    sward*=.9+.16*detail+.22*fine;
+    vec4 swell=texture2D(fields,P.xz*.0031);
+    float drill=dot(P.xz,vec2(.8,.6))*1.9+swell.r*26.+swell.g*11.;
+    float rows=.5+.5*sin(drill);
+    float resolved=1.-smoothstep(.35,1.4,fwidth(drill));
+    sward*=1.-.1*rows*resolved;
+    // Darker tramlines where the tractors turned, every few dozen metres.
+    float lane=abs(fract(drill/37.7)-.5);
+    sward*=1.-.22*(1.-smoothstep(.006,.02,lane))*resolved*smoothstep(12.,20.,abs(coord.x));
+    float verge=smoothstep(4.5,5.3,abs(coord.x))*(1.-smoothstep(7.,10.5,abs(coord.x)));
+    vec3 seed=mix(vec3(.36,.47,.12),vec3(.52,.58,.2),flint.a);
+    sward=mix(sward,seed*(.9+.2*detail),verge*.55);
+    float shoulderBand=1.-smoothstep(4.45,5.1,abs(coord.x));
+    vec3 dust=mix(vec3(.38,.34,.26),vec3(.52,.47,.36),flint.b)*(.88+.3*detail);
+    col=mix(sward,dust,shoulderBand*.85);
+    snow=0.;
   }
   col=mix(col,firn(rock.b,sh),snow);
   micro-=n*dot(micro,n);

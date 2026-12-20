@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {kits} from '../src/sign-kits.js'
 import {roadSigns,signAt,signPocket,mountingHeight} from '../src/sign-sites.js'
-import {roadPoint,STAGE,heading,curve,tunnels,ranges,RAIL,sections,finishName} from '../src/route.js'
+import {roadPoint,lanePoint,LANE_GAP,STAGE,heading,curve,tunnels,ranges,RAIL,sections,finishName} from '../src/route.js'
 import {erect,finishKit} from '../src/placards.js'
 import {atlasSize,faces,tunnelCell,shortRun} from '../src/sign-layout.js'
 import {signage} from '../src/signage.js'
@@ -114,10 +114,25 @@ test('The alpine pole on the inside of a switchback leaves the warning visible',
   const b=new Batch()
   markers(b,d)
   assert(b.pos.length>0)
-  const p=roadPoint(d),a=heading(d)
+  const p=roadPoint(d),a=heading(d),c=Math.cos(a),s=Math.sin(a)
+  // Sight lines from a driver's eye in either lane to the far edge of each
+  // warning ahead on the inside, crossing this station's section.
+  const lines=[]
+  for(const site of roadSigns.filter(q=>q.side>0&&q.d>d&&q.d<=d+46)){
+    const face=roadPoint(site.d,site.x)
+    face.x+=site.half*Math.cos(site.yaw);face.z+=site.half*Math.sin(site.yaw)
+    for(const span of [18,30,46])for(const lane of [1.48,1.48+LANE_GAP]){
+      if(site.d-span>d)continue
+      const eye=lanePoint(site.d-span,lane),vx=face.x-eye.x,vz=face.z-eye.z
+      const x=eye.x-p.x,z=eye.z-p.z
+      const t=Math.min(1,Math.max(0,(z*c-x*s)/(vx*s-vz*c)))
+      lines.push(c*(x+vx*t)+s*(z+vz*t))
+    }
+  }
+  assert(lines.length>=4)
   for(let i=0;i<b.pos.length;i+=3){
-    const x=(b.pos[i]-p.x)*Math.cos(a)+(b.pos[i+2]-p.z)*Math.sin(a)
-    assert(x<0)
+    const x=(b.pos[i]-p.x)*c+(b.pos[i+2]-p.z)*s
+    if(x>0)for(const gap of lines)assert(x>gap+.2,'pole at '+x.toFixed(2)+' covers a sight line at '+gap.toFixed(2))
   }
 })
 

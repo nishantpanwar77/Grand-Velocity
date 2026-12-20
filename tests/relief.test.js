@@ -8,7 +8,7 @@ import {Nature,habitatData} from '../src/nature.js'
 import {Landscape} from '../src/landscape.js'
 import {SOIL_SIZE,SOIL_RES} from '../src/soil.js'
 import {SoilView} from '../src/soil-view.js'
-import {CHUNK,roadPoint} from '../src/route.js'
+import {CHUNK,roadPoint,WIDEN} from '../src/route.js'
 
 const relief=parseFalesia((await readFile(new URL('../public/models/falesia.bin',import.meta.url))).buffer)
 const vector=(g,key,i)=>new Vector3().fromBufferAttribute(g.attributes[key],i)
@@ -129,7 +129,8 @@ test('The soil field is continuous across chunk seams and streamed with a bounde
       if(a.pixels[old]||a.pixels[old+1])nonzero++
       for(let t=0;t<4;t++)assert.equal(a.pixels[old+t],b.pixels[now+t],'seam '+k+'/'+t)
     }
-    assert(nonzero>7000)
+    // The widened carriageway (2*WIDEN) has no verge soil across the window.
+    assert(nonzero>7000-2*WIDEN*SOIL_RES*109)
     soil.update(world,k*CHUNK)
     const frame=soil.texture.version
     soil.update(world,k*CHUNK+.5)

@@ -1,4 +1,4 @@
-import {clamp,roadPoint,heading,LENGTH,STAGE,CHUNK} from './route.js'
+import {clamp,roadPoint,lanePoint,heading,LENGTH,STAGE,CHUNK} from './route.js'
 
 const TAU=Math.PI*2
 const gold='#ffc353'
@@ -35,7 +35,7 @@ export function compass(canvas,chart){
   bezel.addColorStop(0,'#fffdf4cb');bezel.addColorStop(.43,'#fffefa5d');bezel.addColorStop(1,'#e1e9ed48')
   let index,track
   return (s,k)=>{
-    const d=s.d,pos=roadPoint(d,s.l),a=heading(d)+s.camYaw*.42
+    const d=s.d,pos=lanePoint(d,s.l),a=heading(d)+s.camYaw*.42
     const scale=.374-.093*clamp(Math.abs(s.vel)/66,0,1)
     const rc=Math.cos(a),rs=Math.sin(a)
     const tile=Math.floor(d/CHUNK)

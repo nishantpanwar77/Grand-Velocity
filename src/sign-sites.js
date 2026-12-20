@@ -1,6 +1,6 @@
 // Passo Sera route survey. Distances are even so each fixture belongs to
 // exactly one road strip, including at a streaming boundary.
-import {LENGTH,STAGE,roadPoint,curve,heading,bridges,towns,tunnels,altitude,terrainHeight,ranges,clamp} from './route.js'
+import {LENGTH,STAGE,roadPoint,curve,heading,bridges,towns,tunnels,altitude,terrainHeight,ranges,clamp,layout,lanePoint,LANE_GAP} from './route.js'
 import {socketHeight} from './verge-ground.js'
 import {shortRun,tunnelCell} from './sign-layout.js'
 
@@ -164,15 +164,17 @@ for(const site of roadSigns){
   const p=roadPoint(site.d,site.x)
   p.x+=side*site.half*cos(site.yaw)
   p.z+=side*site.half*sin(site.yaw)
-  for(const span of [18,30,46]){
-    const eye=roadPoint(site.d-span,1.48)
+  // A driver's eye in either lane of the four-lane road, in metres.
+  for(const [span,eyeLane] of [18,30,46].flatMap(span=>[[span,1.48],[span,1.48+LANE_GAP]])){
+    const eye=lanePoint(site.d-span,eyeLane)
     const vx=p.x-eye.x,vz=p.z-eye.z
     for(let d=site.d-span;d<=site.d+1;d++){
       const a=heading(d),cx=cos(a),cz=sin(a)
       const r=roadPoint(d)
       const x=eye.x-r.x,z=eye.z-r.z
       const t=clamp((z*cx-x*cz)/(vx*cz-vz*cx),0,1)
-      const gap=(cx*(x+vx*t)+cz*(z+vz*t))*side
+      // Measured in metres; stored as a layout offset, like the scenery.
+      const gap=layout((cx*(x+vx*t)+cz*(z+vz*t))*side)
       if(gap>3.64)row[offset+d]=Math.max(row[offset+d],gap+.28)
     }
   }

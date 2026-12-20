@@ -2,6 +2,7 @@
 // views and the lake's separate low-frequency reflection camera.
 import * as T from 'three'
 import {binary} from './asset.js'
+import {widenAnchor} from './route.js'
 import {materialImage} from './surface-images.js'
 import {common} from './light.js'
 
@@ -199,6 +200,7 @@ export async function loadForte(u,images) {
   const root=new T.Group()
   root.name="Rocca dell'Airone"
   root.position.set(site[0],0,-site[1])
+  widenAnchor(root.position,1500,5200,true)
   root.rotation.y=site[2]
   root.visible=false
   const hands=new T.Vector4(1,0,1,0)

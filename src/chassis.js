@@ -1,7 +1,7 @@
 import {lineup} from './motor.js'
 import {resetRide,sampleRide} from './ride.js'
 import {stepAero,stepBrakes} from './thermals.js'
-import {bank,clamp,curve,grade,heading,mix,smooth,tunnelShade,LENGTH} from './route.js'
+import {bank,clamp,curve,grade,heading,mix,smooth,tunnelShade,LENGTH,CROWN} from './route.js'
 
 const {abs,atan,atan2,cos,exp,max,min,sign,sin,sqrt,tanh}=Math
 export const damp=(a,b,g,t)=>mix(a,b,1-exp(-g*t))
@@ -202,7 +202,7 @@ export function stepChassis(s,input,dt){
   s.angle=damp(s.angle,turn,auto?19:turn===0?13.4:turn*s.angle<0?11.2:7.8,dt)
   const u=s.vel,v=s.sideVel,r=s.rot,speed=abs(u)
   const slope=grade(s.d)
-  const incline=bank(s.d)-.00234*s.l
+  const incline=bank(s.d)-2*CROWN*s.l
   const k=curve(s.d)
   const rRoad=heading(s.d)
   const cy=cos(s.yaw),sy=sin(s.yaw)

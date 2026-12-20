@@ -7,7 +7,7 @@ import {alpine,mapId} from './map.js'
 // cap even when someone leaves their car parked with the timer running.
 const MAGIC=0x31524153,HEADER=16,SIZE=16,CAP=32768,STEP=1/12
 // Each map keeps its own best ghost. The pace car was recorded on the pass.
-const storageKey={sera:'strada-passo-sera-ghost-1',desert:'grand-velocity-mesa-seca-ghost-1',winter:'grand-velocity-col-blanc-ghost-1'}[mapId]
+const storageKey={sera:'strada-passo-sera-ghost-1',desert:'grand-velocity-mesa-seca-ghost-1',winter:'grand-velocity-col-blanc-ghost-1',hills:'grand-velocity-colline-verdi-ghost-1'}[mapId]
 function hash(view){
   const u=new Uint8Array(view.buffer,view.byteOffset,view.byteLength)
   let h=0x811c9dc5

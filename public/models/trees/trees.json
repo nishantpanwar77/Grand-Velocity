@@ -1,0 +1,58 @@
+{
+ "linden": {
+  "id": "linden",
+  "name": "Linden",
+  "file": "linden.glb",
+  "source": "tree_3d_model_linden_tree.glb",
+  "bytes": 588220,
+  "height": 18.5,
+  "radius": 7.32,
+  "tris": 21799,
+  "barkTris": 8999,
+  "leafTris": 12800,
+  "primitives": 2,
+  "notes": "A tall lime tree with a rounded crown."
+ },
+ "old-tree": {
+  "id": "old-tree",
+  "name": "Big old tree",
+  "file": "old-tree.glb",
+  "source": "low_poly_big_old_tree_3d_model_free.glb",
+  "bytes": 584300,
+  "height": 13,
+  "radius": 12.7,
+  "tris": 12001,
+  "barkTris": 8999,
+  "leafTris": 3002,
+  "primitives": 2,
+  "notes": "A broad, spreading old field tree."
+ },
+ "banyan": {
+  "id": "banyan",
+  "name": "Banyan",
+  "file": "banyan.glb",
+  "source": "big_banyan_tree_3d_model_free.glb",
+  "bytes": 1299976,
+  "height": 15,
+  "radius": 8.44,
+  "tris": 34004,
+  "barkTris": 25998,
+  "leafTris": 8006,
+  "primitives": 4,
+  "notes": "A huge banyan with hanging aerial roots."
+ },
+ "anime-tree": {
+  "id": "anime-tree",
+  "name": "Anime tree",
+  "file": "anime-tree.glb",
+  "source": "anime_tree_v2.glb",
+  "bytes": 251624,
+  "height": 11.5,
+  "radius": 4.12,
+  "tris": 5895,
+  "barkTris": 2575,
+  "leafTris": 3320,
+  "primitives": 5,
+  "notes": "A stylised tree with painted leaf cards."
+ }
+}

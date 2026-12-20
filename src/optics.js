@@ -22,7 +22,7 @@ const common=/*glsl*/`
   uniform mat4 worldFlow,bodyFlow,skyFlow;
   uniform vec2 px,smallPixel,displayPixel;
   uniform vec4 jitter;
-  uniform float dusk,elapsed,carry,shutter,aspect,woods,inside,sampleMix,airQuality;
+  uniform float dusk,elapsed,carry,shutter,aspect,woods,inside,sampleMix,airQuality,resolveGrid;
   uniform vec3 lightUV;
   uniform vec4 aperture;
   float noise(vec2 p){return fract(52.982*.999*fract(dot(p,vec2(.06711056,.00583715))));}
@@ -81,7 +81,7 @@ const resolve=/*glsl*/`
     return sqrt(max(sum/coverage,vec3(0.)));
   }
   void main(){
-    if(displayPixel.y<px.y*.986){gl_FragColor=reconstructScene();return;}
+    if(resolveGrid>.5){gl_FragColor=reconstructScene();return;}
     vec4 raw=texture2D(mainColor,uv0);
     if(aperture.x>0.){
       float depth=texture2D(zBuffer,uv0).r;
@@ -322,7 +322,7 @@ export class Optics{
       shadeDepth:u.shadeDepth,shadeLast:u.shadeLast,shadeHistory:u.shadeHistory,viewToPreviousLight:unit(new M()),
       weatherRain:u.rainCloud,framePhase:unit(0),airQuality:unit(1),viewShift:unit(new V2()),canopySample:u.canopySample??unit(new V2()),
       bright:unit(this.light.texture),veil:unit(this.scatter.texture),dusk:u.dusk,elapsed:u.clock,inside:u.under,
-      aperture:unit(new T.Vector4()),sampleMix:unit(0),carry:unit(0),shutter:unit(0),woods:u.forest,aspect:unit(1),lightUV:unit(new V3())}
+      aperture:unit(new T.Vector4()),sampleMix:unit(0),resolveGrid:unit(0),carry:unit(0),shutter:unit(0),woods:u.forest,aspect:unit(1),lightUV:unit(new V3())}
     this.sun=u.sun.value
     this.shadowVP=u.shadeVP.value
     this.lastShadowVP=u.shadeLastVP?.value??this.shadowVP
@@ -337,7 +337,9 @@ export class Optics{
       return pass
     })
   }
-  resize(w,h,quality=1,outW=w,outH=h){
+  // A drive resolves on the fixed display grid even at 1:1. Otherwise
+  // the history follows each subpixel offset and a stopped car shakes.
+  resize(w,h,quality=1,outW=w,outH=h,resolve=false){
     const scale=quality>1.2?1.54:quality>1.05?1.94:quality>=.96?2.45:quality>=.75?2.95:3.47
     const aw=Math.max(2,Math.ceil(w/scale)),ah=Math.max(2,Math.ceil(h/scale))
     this.u.airQuality.value=quality
@@ -348,7 +350,8 @@ export class Optics{
     this.u.px.value.set(1/w,1/h)
     this.u.displayPixel.value.set(1/outW,1/outH)
     this.u.jitter.value.set(0,0,0,0)
-    this.upscale=outH>h*1.015
+    this.upscale=outH>h*1.015||resolve
+    this.u.resolveGrid.value=this.upscale?1:0
     this.u.smallPixel.value.set(1/sw,1/sh)
     for(const a of [this.previous,this.current])a.setSize(outW,outH)
     for(const a of [this.light,this.scatter])a.setSize(sw,sh)

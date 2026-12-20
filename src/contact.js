@@ -2,7 +2,7 @@ import {lineup} from './motor.js'
 import {setup} from './chassis.js'
 import {impactRide} from './ride.js'
 import {alpine} from './map.js'
-import {LENGTH,RAIL,PAVE,heading,curve,roadPoint,blend,bridges,tunnels,clamp,smooth} from './route.js'
+import {LENGTH,RAIL,PAVE,WIDEN,heading,curve,lanePoint,blend,bridges,tunnels,clamp,smooth} from './route.js'
 
 const {sin,cos,hypot,abs,max,min,sign,PI}=Math
 export const WRECK_DELTA_V=15
@@ -17,7 +17,7 @@ const hulls=setup.map((cfg,i)=>{
 })
 
 function proxy(s,isPlayer){
-  const pos=roadPoint(s.d,s.l)
+  const pos=lanePoint(s.d,s.l)
   const id=isPlayer?s.carId:s.id
   const angle=heading(s.d)+s.yaw+(!isPlayer&&s.sign<0?PI:0)
   const c=cos(angle),r=sin(angle),u=isPlayer?s.vel:s.speed,v=s.sideVel
@@ -267,16 +267,17 @@ export function roadWidth(d,side,rails){
   const tunnel=blend(d,tunnels,7)
   // Without a lakeside barrier the open roads are kerbed on both sides.
   const ordinary=side<0&&alpine?RAIL-.033:PAVE+.135
-  return ordinary+deck*(PAVE+.057-ordinary)+tunnel*(4.405-ordinary)+(rails?.offset(d,side)??0)
+  // Layout widths, moved out with the kerbs and rails to the four-lane road.
+  return WIDEN+ordinary+deck*(PAVE+.057-ordinary)+tunnel*(4.405-ordinary)+(rails?.offset(d,side)??0)
 }
 export function barrierContact(s,isPlayer=true,rails=s.rails){
   const side=s.l<0?-1:1
-  if(abs(s.l)<1.747)return
+  if(abs(s.l)<1.747+WIDEN)return
   const width=roadWidth(s.d,side,rails)
   const id=isPlayer?s.carId:s.id
   const v=s.yaw+(!isPlayer&&s.sign<0?PI:0),c=cos(v),r=sin(v)
   const upright=lineup[id].edge*abs(c)
-  if(abs(s.l)+upright+2.42*abs(r)+.071<min(PAVE+.057,width))return
+  if(abs(s.l)+upright+2.42*abs(r)+.071<min(PAVE+.057+WIDEN,width))return
   // Arc curvature makes the rail stand closer to the front and rear
   // corners on the outside of a bend. Test each chamfer against that arc.
   const k=curve(s.d),scale=1/max(.8,1-k*s.l),arc=k*scale

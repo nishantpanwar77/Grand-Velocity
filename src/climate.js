@@ -1,5 +1,5 @@
 import {smooth,tunnelShade} from './route.js'
-import {desert,winter} from './map.js'
+import {desert,winter,hills} from './map.js'
 
 // Distance fixes each rain band to the landscape. The player can double
 // back through a front, or jump to a sector without waiting for a fade.
@@ -18,6 +18,11 @@ export function climate(out,mode,d){
          +.95*front(d,12000,13100,14400,15300)
          +.75*front(d,18900,19600,20600,21400)
     damp=.5+.4*cover
+  }else if(mode===0&&hills){
+    // Colline Verdi: a sunny day with one summer shower over the fields.
+    rain=.75*front(d,13200,13600,14300,14800)
+    cover=.8*front(d,12700,13400,14500,15300)
+    damp=.85*front(d,13200,13700,15000,16200)
   }else if(mode===0&&desert){
     // Mesa Seca stays dry unless the driver asks for rain.
     damp=0

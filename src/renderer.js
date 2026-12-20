@@ -56,10 +56,12 @@ import {loadStella} from './stella.js'
 import {loadFunivia} from './funivia.js'
 import {loadBridges} from './bridges.js'
 import {loadBasin} from './basin.js'
-import {CHUNK,roadPoint,heading,curve,grade,bank,clamp,smooth,blend,forests,mix} from './route.js'
-import {desert,winter,alpine} from './map.js'
+import {CHUNK,roadPoint,lanePoint,CROWN,heading,curve,grade,bank,clamp,smooth,blend,forests,mix} from './route.js'
+import {desert,winter,hills,alpine} from './map.js'
 import {Desert} from './desert.js'
 import {Winter} from './winter.js'
+import {Hills} from './hills.js'
+import {loadTreeModels} from './tree-models.js'
 
 // The open roads (Mesa Seca, Col Blanc) have none of the pass's landmarks.
 // Each one is replaced by an empty stand-in with the same root and update().
@@ -114,6 +116,9 @@ export class Renderer {
     this.barriers=new BarrierMeshes()
     this.scale=1
     this.adaptive=false
+    // Out of park. The temporal upscaler must run whenever TAA jitters the
+    // view, or a stopped car shows the subpixel offsets as a shaking image.
+    this.moving=false
     this.mirrorScale=.712
     this.frame=0
     this.roadFrame=this.paintFrame=-5
@@ -136,7 +141,7 @@ export class Renderer {
     this.landscape=new Landscape()
     this.landscape.warm(0)
     let count=0
-    const notify=()=>this.report?.(++count/(surfaceFiles.length+26))
+    const notify=()=>this.report?.(++count/(surfaceFiles.length+27))
     const [maps,data,habitat,lite,loam,windTable]=await Promise.all([
       fetchMaps([...surfaceFiles,'botany.webp'],notify,images),
       vehicleData(0).then(v=>{notify();return v}),habitatData(),
@@ -162,10 +167,11 @@ export class Renderer {
     this.precipitation=new Rainfall(this.scene,this.u)
     this.crashes=new CrashFX(this.scene,this.u)
     this.u.crashLight={value:this.crashes.heat}
-    const [villages,bridges,basin,cockpit,tunnels,funivia,stella,forte,wings,porto,ivy,sprigs,cascade,observatory,timing,understory,relief,strata,bankBeds,crinale,lampGlass,coast]=await Promise.all([
+    const [villages,bridges,basin,cockpit,tunnels,funivia,stella,forte,wings,porto,ivy,sprigs,cascade,observatory,timing,understory,relief,strata,bankBeds,crinale,lampGlass,coast,treeModels]=await Promise.all([
       unless(()=>loadVillages(this.u,this.r,images)),unless(()=>loadBridges(this.u,images)),unless(()=>loadBasin(this.u)),loadCockpit(this.u),
       unless(()=>loadTunnels(this.u,images)),unless(()=>loadFunivia(this.u)),unless(()=>loadStella(this.u,images)),unless(()=>loadForte(this.u,images)),unless(()=>loadWings(this.u)),unless(()=>loadPorto(this.u)),unless(()=>loadIvy(this.u)),unless(()=>loadSprigs(this.u,habitat)),unless(()=>loadCascata(this.u)),unless(()=>loadObservatory(this.u)),loadTiming(this.u),unless(()=>loadSottobosco(this.u)),
-      alpine?falesiaData():null,alpine?pietraData():null,alpine?argineData():null,loadCrinale(this.u),loadLampGlass(this.u),alpine?readRiva():null
+      alpine?falesiaData():null,alpine?pietraData():null,alpine?argineData():null,loadCrinale(this.u),loadLampGlass(this.u),alpine?readRiva():null,
+      hills?loadTreeModels(this.u):null
     ].map(pending=>Promise.resolve(pending).then(result=>{notify();return result})))
     this.crinale=crinale
     this.lampGlass=lampGlass
@@ -212,6 +218,17 @@ export class Renderer {
       villages.plots=this.winter.plots
       villages.lakes=this.winter.lakes
       this.scene.add(this.winter.root)
+    }
+    if(hills){
+      // The forest stays, gathered on the hilltops (hills-grove.js); the
+      // lakes are open water.
+      this.hills=new Hills(this.u)
+      villages.plots=this.hills.plots
+      villages.lakes=this.hills.lakes
+      this.scene.add(this.hills.root)
+      // The user's tree models stand nearest the road (tree-models.js).
+      this.treeModels=treeModels
+      this.scene.add(treeModels.root)
     }
     this.shadowCamera=new T.OrthographicCamera(-55,55,33,-33,1,238)
     this.sunCache=new SunCache()
@@ -322,7 +339,7 @@ export class Renderer {
     this.trails.reset()
     this.force=true
   }
-  setFidelity(view,scale,mirrorScale,adaptive=false){
+  setFidelity(view,scale,mirrorScale,adaptive=false,moving=adaptive){
     if(view!==this.view){
       this.view=view
       this.nature.view=view
@@ -334,6 +351,7 @@ export class Renderer {
     }
     if(!adaptive&&this.adaptive&&this.sunCache.resolution!==view.shadow)this.force=true
     this.adaptive=adaptive
+    this.moving=moving
     const {paint:size,atlas}=effectPlan(view,scale,adaptive)
     this.sunCache.resolution=atlas
     if(this.cubeTarget.width!==size){
@@ -352,12 +370,12 @@ export class Renderer {
     const w=Math.max(2,Math.round(this.width*factor)),h=Math.max(2,Math.round(this.height*factor))
     this.camera.aspect=ratio
     this.camera.updateProjectionMatrix()
-    const reconstruct=this.reconstruct!==false&&this.adaptive&&this.view!==profiles[1]&&!exportPixels
+    const reconstruct=this.reconstruct!==false&&this.moving&&this.view!==profiles[1]&&!exportPixels
     const [outW,outH]=outputExtent(w,h,this.width,this.height,devicePixelRatio,reconstruct)
     if(this.canvas.width!==outW||this.canvas.height!==outH)this.r.setSize(outW,outH,false)
     this.mainTarget.setSize(w,h)
     const {detail:density}=effectPlan(this.view,this.scale,this.adaptive,exportPixels)
-    this.optics.resize(w,h,density,outW,outH)
+    this.optics.resize(w,h,density,outW,outH,this.moving&&!exportPixels)
     // Resolve subpixel rails and wires while stopped. During a drive the
     // temporal resolve and the dynamic resolution budget share this work.
     const ms=exportPixels?Math.max(.748,this.mirrorScale):this.mirrorScale
@@ -411,7 +429,7 @@ export class Renderer {
   updateCar(s,shutter=false){
     const {d,l,vel}=s
     const a=heading(d)+(s.yaw||0)
-    this.car.position.copy(roadPoint(d,l,-.00117*l*l+.009))
+    this.car.position.copy(lanePoint(d,l,-CROWN*l*l+.009))
     this.car.rotation.set(Math.atan(grade(d)),-a,Math.atan(bank(d)),'YXZ')
     const brake=s.brakeLight??s.brake??0,light=Math.max(this.u.under.value,s.lamps||0,this.u.dusk.value*.62,this.u.rainCloud.value*.895)
     this.car.pose(s.rearWheel??s.wheel??0,s.steer||0,s.pitch||0,s.roll||0,s.heave||0,brake,light,s.reverseLight,s.frontWheel,s.ride,shutter?s:null)
@@ -482,7 +500,7 @@ export class Renderer {
         cars.set(t,car)
       }
       const a=heading(t.d)+(t.sign<0?Math.PI:0)+t.yaw
-      roadPoint(t.d,t.l,-.00117*t.l*t.l+.009,car.position)
+      lanePoint(t.d,t.l,-CROWN*t.l*t.l+.009,car.position)
       car.rotation.set(Math.atan(grade(t.d))*t.sign,-a,Math.atan(bank(t.d))*t.sign,'YXZ')
       if(!car.data.lite){
         car.params.playerPos.value.copy(car.position)
@@ -579,6 +597,12 @@ export class Renderer {
     this.scene.overrideMaterial=this.nature.depth
     this.r.autoClear=false
     this.r.render(this.scene,c)
+    if(this.treeModels){
+      // Model tree leaves cast through their own alpha-tested depth copies.
+      c.layers.set(11)
+      this.scene.overrideMaterial=null
+      this.r.render(this.scene,c)
+    }
     this.r.autoClear=true
     u.clock.value=now
     this.scene.overrideMaterial=old
@@ -660,7 +684,7 @@ export class Renderer {
     this.stella.update(d,time)
     const shutter=this.motion&&!still&&!orbit
     this.updateCar(s,shutter)
-    this.cockpit.depthEnabled=this.cabinDepth!==false&&this.adaptive&&!still&&!orbit
+    this.cockpit.depthEnabled=this.cabinDepth!==false&&this.moving&&!still&&!orbit
     this.positionCamera(s,orbit)
     this.lens.set(this.camera,this.car,orbit,this.cockpit)
     this.updateTraffic(s,orbit,shutter)
@@ -680,7 +704,10 @@ export class Renderer {
     else if(this.winter){
       this.winter.update(d,time,this.force)
       this.nature.populate(d,this.force,around,this.cockpit.root.visible,this.camera)
-    }else this.nature.populate(d,this.force,around,this.cockpit.root.visible,this.camera)
+    }else{
+      this.treeModels?.update(d,time,this.force)
+      this.nature.populate(d,this.force,around,this.cockpit.root.visible,this.camera)
+    }
     this.soil.update(this.landscape,d)
     this.ivy.update(this.nature,d,around)
     this.sprigs.update(this.nature,around,this.force)

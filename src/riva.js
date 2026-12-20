@@ -4,7 +4,7 @@
 import * as T from 'three'
 import {common} from './light.js'
 import {soilGLSL} from './soil-view.js'
-import {roadPoint} from './route.js'
+import {roadPoint,widenWorld} from './route.js'
 import {SITE,rivaSites,shoreEnd} from './riva-sites.js'
 import {RootBeds} from './riva-roots.js'
 import {capacity,lowerSite} from './riva-records.js'
@@ -48,6 +48,11 @@ export class Riva{
     this.root.name='Riva • Lago di Sera'
     this.regional=!!survey
     this.sites=survey??rivaSites()
+    // The surveyed coast is baked beside the two-lane road (station in 17).
+    if(survey&&!survey.widened){
+      for(const sites of survey)for(let k=0;k<sites.length;k+=SITE)widenWorld(sites,k+12,sites[k+17])
+      survey.widened=true
+    }
     this.depth={value:new T.Vector2()}
     const geometry=[habitat[9],branches(),new T.PlaneGeometry(1,1).translate(0,.5,0)]
     this.meshes=geometry.map((g,i)=>{

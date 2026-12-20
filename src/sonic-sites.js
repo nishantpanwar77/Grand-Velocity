@@ -1,7 +1,7 @@
 // Distances, stream beds, lift timing and bridge portals are shared with
 // their meshes. All spatial queries happen once per game frame. The audio
 // processor only gets a small set of gains, a pan and a frequency ratio.
-import {altitude,clamp,creekExtent,creekHead,creekWidth,heading,noise,roadPoint,smooth} from './route.js'
+import {altitude,clamp,creekExtent,creekHead,creekWidth,heading,noise,roadPoint,lanePoint,smooth} from './route.js'
 import {FALL,IMPACT} from './falls-site.js'
 import {streamStone} from './creek.js'
 import {sampleCarrier} from './funivia.js'
@@ -143,7 +143,7 @@ export class Roadside{
   cable(s,p){
     this.active=true
     const {base,c,s:sn,run}=this.lift
-    const eye=roadPoint(s.d,s.l,1.47,this.eye).sub(base)
+    const eye=lanePoint(s.d,s.l,1.47,this.eye).sub(base)
     this.q=eye.x*c-eye.z*sn
     this.t=-eye.x*sn-eye.z*c
     this.h=eye.y

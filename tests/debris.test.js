@@ -4,7 +4,7 @@ import {Group,Quaternion,Vector3} from 'three'
 import {Ground} from '../src/crash-road.js'
 import {MotionField,pointVelocity} from '../src/crash-bodies.js'
 import {advance,ballistic,chipVertices,integrate,release,support} from '../src/debris.js'
-import {bank,curve,grade,heading,roadPoint} from '../src/route.js'
+import {bank,curve,grade,heading,roadPoint,CROWN,lateral} from '../src/route.js'
 
 const V=Vector3
 function close(value,goal,eps=1e-6){
@@ -52,7 +52,7 @@ test('Arc projection is independent of flight height on steep, banked and curved
   }
   const g=new Ground()
   for(const d of [steep+.33,bent+.713,banked+.168,19404.56,23991.2])for(const l of [-3.88,.8,3.966]){
-    const p=roadPoint(d,l,-.00117*l*l)
+    const p=roadPoint(d,l,-CROWN*lateral(l)**2)
     close(g.locate(p,d-3.1),0,.0001)
     close(g.d,d,.0005)
     close(g.l,l,.0001)

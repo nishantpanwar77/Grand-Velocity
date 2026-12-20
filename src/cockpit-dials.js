@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {heading,roadPoint,LENGTH,clamp,mix,smooth,stageAt,sections,finishName,bridges,tunnels} from './route.js'
+import {heading,roadPoint,lanePoint,LENGTH,clamp,mix,smooth,stageAt,sections,finishName,bridges,tunnels} from './route.js'
 import {label} from './instrument-type.js'
 import {extent,routeScale} from './chart-extent.js'
 
@@ -506,7 +506,7 @@ function plot(c,s,imperial,track,atlas){
   const factor=distanceUnit(imperial)
   const x=301,y=174,z=routeScale
   const theta=heading(s.d)+(s.yaw||0)
-  roadPoint(s.d,s.l||0,0,vehicle)
+  lanePoint(s.d,s.l||0,0,vehicle)
   if(atlas){
     // At the outer survey boundary draw water under the rotated chart.
     // An uncovered corner must never contain a previous frame's route.

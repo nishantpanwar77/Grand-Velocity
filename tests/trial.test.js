@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import * as T from 'three'
 import {Drive} from '../src/drive.js'
-import {roadPoint,LENGTH} from '../src/route.js'
+import {roadPoint,LENGTH,lanePoint} from '../src/route.js'
 import {GhostLine,Recorder,Trial} from '../src/trial.js'
 import {Rival} from '../src/rival.js'
 import {vehicleData} from '../src/motor.js'
@@ -135,7 +135,7 @@ test('Rival uses lightweight geometry on the main view only and fades before any
       const car=rival.car
       assert(car.visible&&car.data.lite)
       assert.equal(car.data.id,id)
-      assert(car.position.distanceTo(roadPoint(s.rival.d,s.rival.l))<.013)
+      assert(car.position.distanceTo(lanePoint(s.rival.d,s.rival.l))<.013)
       car.traverse(o=>assert.equal(o.layers.mask,128))
       assert.equal(rival.uniforms.power.value,1)
       rival.update(s,true)

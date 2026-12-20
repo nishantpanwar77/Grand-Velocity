@@ -7,7 +7,7 @@ import {apertures,focusLabels,cabinFocus} from './lens.js'
 import {interiorFirst,limitView,photoCount,photoLabels,photoView} from './photo-views.js'
 import {OrbitGesture} from './orbit.js'
 import {lookouts} from './lookouts.js'
-import {maps,mapIndex,currentMap,chooseMap,desert,winter,alpine,bestKey} from './map.js'
+import {maps,mapIndex,currentMap,chooseMap,desert,winter,hills,alpine,bestKey} from './map.js'
 import {sections,LENGTH,STAGE,bridges,tunnels,altitude,clamp,timeStr,finishName} from './route.js'
 import {lineup,colours} from './motor.js'
 import {garage,optionsFor,defaultDesign} from './garage.js'
@@ -219,7 +219,7 @@ export class Menu {
     }
     if(this.page==='duoFinish'||this.page==='exitPair'){
       const done=this.page==='duoFinish'
-      body='<div class="stack"><p class="driveNote">'+(done?''+(winter?'You reached the frozen lake.':desert?'You reached the old well.':'You reached the lighthouse.')+' Stay connected while the other car finishes, or end the drive for both cars.':'Both drivers will return to solo mode.')+'</p>'+
+      body='<div class="stack"><p class="driveNote">'+(done?''+(hills?'You reached Riva Verde.':winter?'You reached the frozen lake.':desert?'You reached the old well.':'You reached the lighthouse.')+' Stay connected while the other car finishes, or end the drive for both cars.':'Both drivers will return to solo mode.')+'</p>'+
         (done?'':row('resume','Keep driving','resume'))+row('duo-leave','End for both','close')+'</div>'
       footer=done?'':backHint
     }
@@ -294,7 +294,7 @@ export class Menu {
     }
     if(this.page==='race'){
       body='<div class="stack"><div class="kicker">'+currentMap.name+' &nbsp; / &nbsp; '+km(24)+'</div><div class="subhead">Six cars to '+finishName+'</div>'+
-        '<div class="detail">Start on throttle. The first car across the line wins. '+(winter?'Watch for slush in the bends and slower cars between the lakes.':desert?'Watch for sand at the kerbs and slower cars on the long straights.':'Watch for wet braking zones and slower cars in the tunnels.')+'</div>'+
+        '<div class="detail">Start on throttle. The first car across the line wins. '+(hills?'Watch the S-bends over the crests and slower cars beside the lakes.':winter?'Watch for slush in the bends and slower cars between the lakes.':desert?'Watch for sand at the kerbs and slower cars on the long straights.':'Watch for wet braking zones and slower cars in the tunnels.')+'</div>'+
         raceTable(s,p)+row('raceNow','Start race','chequers')+adjust('set-difficulty','Difficulty',difficultyNames[p.difficulty])+row('back','Back','left')+'</div>'
       footer=backHint
     }

@@ -114,7 +114,7 @@ kbd{font:450 1em/1 Bahnschrift,"Segoe UI",sans-serif;display:inline-flex;align-i
 .quick button{display:grid;place-items:center;width:2em;height:2.08em;transition:scale .16s var(--ease),color .16s ease;pointer-events:auto}
 .quick button svg{width:1em;height:1em}
 .quick button:last-of-type svg{width:.91em;height:.91em}
-.quick .tapCamera{display:none}
+.quick .tapCamera,.quick .tapFull{display:none}
 @media (pointer:fine){.rolling .quick:not(:hover):not(:focus-within){opacity:.61}}
 #timer{display:grid;justify-items:end;font-variant-numeric:tabular-nums;gap:.27em;position:relative}
 #chrono{font-size:1.4em;font-weight:340;letter-spacing:.021em}
@@ -273,7 +273,7 @@ kbd{font:450 1em/1 Bahnschrift,"Segoe UI",sans-serif;display:inline-flex;align-i
  .photo .hints button{gap:.52em}
 }
 @media (pointer:coarse){
- .quick .tapCamera{display:grid}
+ .quick .tapCamera,.quick .tapFull:not([hidden]){display:grid}
  .quick{height:40px;margin-top:-10px;margin-right:-10px;gap:0}
  .quick button{width:40px;height:40px;font-size:max(16px,1em)}
  .inEvent .quick{top:5.7em}

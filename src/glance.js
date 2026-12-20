@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {bank,clamp,grade,heading,mix,smooth} from './route.js'
+import {bank,clamp,grade,heading,mix,smooth,WIDEN} from './route.js'
 
 const {abs,atan,cos,exp,PI,sin,sqrt,tan}=Math
 
@@ -39,7 +39,7 @@ export class Glance{
     const rot=(s.camYaw??s.yaw??0)*.42
     const angle=this.angle+rot
     const cross=sin(angle),along=cos(angle)
-    const gap=Math.max(.24,4.023+l*Math.sign(cross))
+    const gap=Math.max(.24,4.023+WIDEN+l*Math.sign(cross))
     const radius=Math.min(z,gap/Math.max(.001,abs(cross)))
     // Near the barrier, climb over the car instead of putting the camera
     // through an embankment. The elevation limit fits below tunnel lamps.

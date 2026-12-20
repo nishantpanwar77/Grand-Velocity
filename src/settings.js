@@ -10,7 +10,7 @@ export const touchLabels={
 export const groups=[
   ['Video',[
     ['quality','Graphics','Higher detail draws more distant trees, rocks and road furniture.'],
-    ['dynamic','Adaptive resolution','Adjust resolution while driving to keep the picture moving smoothly.'],
+    ['adaptive','Adaptive resolution','Off keeps your Graphics setting while you drive. On lowers the resolution only when the frame rate drops.'],
     ['frameLimit','Frame limit','Display follows your screen’s refresh rate.'],
     ['motion','Motion blur','Soften the road and scenery at speed.'],
     ['fps','Show FPS','Display the average frame rate in the corner.'],

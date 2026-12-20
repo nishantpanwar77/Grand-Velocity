@@ -6,7 +6,8 @@
 export const maps=[
   {id:'sera',name:'Passo Sera',label:'Alpine pass',detail:'Lakes, forests, villages and tunnels over a mountain pass.'},
   {id:'desert',name:'Mesa Seca',label:'Desert highway',detail:'A long, empty desert road past cacti, sand houses and red mesas.'},
-  {id:'winter',name:'Col Blanc',label:'Winter road',detail:'A snowy mountain road past Christmas trees, frozen lakes, cabins and igloos.'}
+  {id:'winter',name:'Col Blanc',label:'Winter road',detail:'A snowy mountain road past Christmas trees, frozen lakes, cabins and igloos.'},
+  {id:'hills',name:'Colline Verdi',label:'Green hills',detail:'A winding road over rolling green hills, past forested hilltops and lakes.'}
 ]
 const storeKey='grand-velocity-map'
 const known=id=>maps.some(m=>m.id===id)
@@ -33,6 +34,7 @@ function detect(){
 export const mapId=detect()
 export const desert=mapId==='desert'
 export const winter=mapId==='winter'
+export const hills=mapId==='hills'
 // The pass is the only map with Strada's landmarks: tunnels, bridges,
 // villages, the lake and the forest. The others are open roads.
 export const alpine=mapId==='sera'
@@ -40,7 +42,7 @@ export const mapIndex=maps.findIndex(m=>m.id===mapId)
 export const currentMap=maps[mapIndex]
 export const workerName='gv-map:'+mapId
 // Personal bests are kept per map in the saved preferences.
-export const bestKey={sera:'best',desert:'bestDesert',winter:'bestWinter'}[mapId]
+export const bestKey={sera:'best',desert:'bestDesert',winter:'bestWinter',hills:'bestHills'}[mapId]
 
 export function chooseMap(id){
   if(!known(id)||id===mapId)return false

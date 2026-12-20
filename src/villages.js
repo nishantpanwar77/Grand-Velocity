@@ -4,7 +4,7 @@
 import * as T from 'three'
 import {binary} from './asset.js'
 import {materialImage} from './surface-images.js'
-import {towns,heading,curve,grade,bank,roadPoint,random,clamp} from './route.js'
+import {towns,heading,curve,grade,bank,roadPoint,random,clamp,lateral} from './route.js'
 import {common} from './light.js'
 
 const V=T.Vector3, cm=(r,g=r,b=r)=>[r,g,b]
@@ -243,7 +243,8 @@ class StreetBlock {
       for(let j=0;j<count;j++,v++){
         if(v>=next){next+=640;yield}
         const a=j*3,b=v*3,c=j*4,k=v*4
-        const x=xyz[a]*sx,y=xyz[a+1]*sy
+        // The town gate spans the carriageway: widen it with the road.
+        const x=(obj.id==='Porta'?lateral(xyz[a]):xyz[a])*sx,y=xyz[a+1]*sy
         points[b]=p.x+co*x+si*y
         points[b+1]=p.y+xyz[a+2]*sz+tx*x+ty*y
         points[b+2]=p.z+si*x-co*y

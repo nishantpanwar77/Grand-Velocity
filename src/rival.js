@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {Motor} from './motor.js'
-import {grade,bank,heading,roadPoint,smooth} from './route.js'
+import {grade,bank,heading,lanePoint,CROWN,smooth} from './route.js'
 
 // Draw a faint silver rival from the lightweight Blender mesh. A depth
 // pre-pass keeps double sided panels, wheels and trim from stacking up a
@@ -75,7 +75,7 @@ export class Rival{
     car.visible=true
     this.uniforms.power.value=smooth(3.1,7.6,gap)*(1-smooth(112,192,gap))
     this.uniforms.braking.value=t.brake
-    roadPoint(t.d,t.l,.009-.00117*t.l*t.l,car.position)
+    lanePoint(t.d,t.l,.009-CROWN*t.l*t.l,car.position)
     car.rotation.set(Math.atan(grade(t.d)),-heading(t.d)-t.yaw,Math.atan(bank(t.d)),'YXZ')
     car.pose(t.d/car.data.radius,t.steer,t.pitch,t.roll,t.heave,t.brake,0,0,t.d/car.data.frontRadius)
   }

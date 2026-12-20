@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Drive,TICK} from '../src/drive.js'
 import {setup,suspension} from '../src/chassis.js'
 import {sampleRide} from '../src/ride.js'
-import {bridges,noise,smooth,tunnelShade} from '../src/route.js'
+import {bridges,noise,smooth,tunnelShade,WIDEN,EDGE_LINE,LANE_LINE} from '../src/route.js'
 
 const {abs,cos,max,min,sin}=Math
 
@@ -191,18 +191,18 @@ test('A white dash, gutter and gravel only affect the tyres actually touching th
   const x=s.ride.track*.5
   const z=s.ride.wheels[0].z
   s.d=98.5+z
-  s.l=x
+  s.l=LANE_LINE+x
   const [fl,fr,rl,rr]=sample(s).wheels
   near(fl.paint,1)
   near(rl.paint,0)
   near(fr.paint+rr.paint,0)
   assert.ok(fl.grip<fr.grip)
-  s.l=3.937-x
+  s.l=EDGE_LINE-x
   sample(s)
   near(fr.paint,1)
   near(rr.paint,1)
   for(const side of [-1,1]){
-    s.l=side*3.54
+    s.l=side*(3.54+WIDEN)
     const ride=sample(s)
     assert.ok(ride.shoulder>.97&&s.curb>.97)
     assert.ok(ride.drag>.6&&side*ride.pull>.3)
@@ -235,7 +235,7 @@ test('Suspension adds non-repeating road detail, keeps the camera quiet and sett
     return travel
   }
   for(let car=0;car<3;car++){
-    const centre=sweep(car,30,1.38),edge=sweep(car,30,3.54)
+    const centre=sweep(car,30,1.38),edge=sweep(car,30,3.54+WIDEN)
     assert.ok(edge>centre*1.45)
     sweep(car,91,1.38)
   }

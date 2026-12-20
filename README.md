@@ -2,7 +2,7 @@
 
 **Play it in your browser: [grand-velocity.web.app](https://grand-velocity.web.app/)**
 
-A browser driving game on three 24 km roads: the Alpine pass Passo Sera, the desert highway Mesa Seca and the winter road Col Blanc. It is rendered in WebGL 2 with three.js and played in landscape. It runs at 60 fps on a laptop RTX 3050 Ti at 1280×720.
+A browser driving game on four 24 km roads: the Alpine pass Passo Sera, the desert highway Mesa Seca, the winter road Col Blanc and the green hill road Colline Verdi. It is rendered in WebGL 2 with three.js and played in landscape. It runs at 60 fps on a laptop RTX 3050 Ti at 1280×720.
 
 The world, renderer, physics, synthesized audio and the three Strada cars come from
 [**Strada**](https://github.com/Leonxlnx/Strada) by Leonxlnx and the Strada contributors, used under the MIT licence (see `LICENSE`).
@@ -16,12 +16,14 @@ Grand Velocity adds the following on top:
 ![Lago di Sera](public/media/Grand%20Velocity%20-%20Lago%20di%20Sera%20-%201797609441868.png)
 ![Lago di Sera](public/media/Grand%20Velocity%20-%20Lac%20Bleu%20-%201797674067903.png)
 
-- **Two more maps.** Mesa Seca, a desert highway with cacti, sand houses, mesas and windmills, and Col Blanc, a snowy mountain road with snow-laden forest, Christmas trees, frozen lakes, castles, cabins and igloos. See [Maps](#maps) below.
+- **Four-lane roads.** All four maps have two lanes each way, with a double solid centre line, broken lane lines and solid edge lines. Traffic cruises in both lanes, and the guardrails, tunnels, bridges, finish gantries and roadside scenery moved out with the road. The code is in `src/route.js` (`WIDEN`, `lateral`, `lanePoint`), `src/surface.js` and `src/traffic.js`.
+- **Three more maps.** Mesa Seca, a desert highway with cacti, sand houses, mesas and windmills. Col Blanc, a snowy mountain road with snow-laden forest, Christmas trees, frozen lakes, castles, cabins and igloos. Colline Verdi, a winding road over rolling green hills with wooded hilltops, lakes beside the road and four glTF tree models. See [Maps](#maps) below.
 - **24 more cars,** listed under [Cars](#cars) below. These are the glTF models from `vehicles/`, served from `public/models/cars/`, and you pick them in Pause → Change car. Each one is drawn with Strada's own lighting: shadow-mapped sun, sky bounce, the reflection probe and haze. Each also drives on its own power, weight, gearing, grip and drivetrain. The details are in `src/garage.js`, `src/glb-car.js` and `src/garage-cars.js`.
 - **Recorded engine sounds.** These are V12, V10, twin-turbo V8, flat-six and supercharged V8 packs in `public/audio/engines/`. The AMG GT3 and the classic Challenger borrow the V8 pack, and the M4 and GT-R borrow the flat-six. The formula car, the Dacia 1300 and the rickshaw use Strada's synthesized engine. The code is in `src/engine-packs.js`.
 - **Drift mode.** Press **G**, or pick Settings → Handling → Drift. The rear loosens under power, stability control backs off, and slides score points. Points chain while you keep sliding, and the multiplier grows up to ×5. A chain is banked once you straighten up, and contact loses it. The code is in `src/drift.js` and `src/chassis.js`.
-- **Nitro.** Hold Shift or ↑ for a boost of extra power and top speed, with blue flames from each car's own exhaust tips. The N₂O bar above the speedometer drains as you use it and refills while you drive, faster when sliding. The code is in `src/chassis.js` and `src/nitro-flame.js`.
-- **Landscape lock.** A portrait view shows a rotate prompt and pauses the drive. On phones the first tap goes fullscreen and locks landscape. The code is in `src/landscape-lock.js`.
+- **Nitro.** Hold Shift or ↑ for a boost of extra power and top speed, with blue flames from each car's own exhaust tips. The N₂O bar above the speedometer drains as you use it and refills while you drive, faster when sliding. On a touch screen, hold the NOS button; it opens the throttle as well. The code is in `src/chassis.js`, `src/nitro-flame.js` and `src/touch.js`.
+- **Steady graphics.** The Graphics setting holds while you drive, so the picture no longer drops in quality when you accelerate. Settings → Adaptive resolution (off by default) lowers the resolution only when the frame rate falls. A stopped car no longer makes the picture shake: the anti-aliasing always resolves its jittered samples on a fixed grid while you drive (`src/optics.js`, `src/renderer.js`).
+- **Landscape lock.** A portrait view shows a rotate prompt and pauses the drive. On phones the first tap goes fullscreen and locks landscape, and the fullscreen button in the top-right quick bar turns fullscreen on and off. The code is in `src/landscape-lock.js` and `src/hud.js`.
 - **Car options.** Customise offers factory colours or custom paint (plus twin stripes on the SVJ), a gloss, satin or pearl finish, and factory, silver, bronze or graphite wheels.
 
 ## Cars
@@ -59,13 +61,14 @@ The first three share one SVJ model in different builds. The figures are the in-
 
 ## Maps
 
-Switch maps in Pause → Change map. The game reloads, then starts on the chosen road, and it remembers your choice for the next visit. You can also open the game with `?map=sera`, `?map=desert` or `?map=winter` in the address bar.
+Switch maps in Pause → Change map. The game reloads, then starts on the chosen road, and it remembers your choice for the next visit. You can also open the game with `?map=sera`, `?map=desert`, `?map=winter` or `?map=hills` in the address bar.
 
 | Map | Road | What you see |
 |---|---|---|
-| **Passo Sera** | 24 km Alpine pass | Strada's world: lake, forests, villages, tunnels, bridges, snowy peaks |
-| **Mesa Seca** | 24 km desert highway | Sand dunes, cacti, adobe sand houses, red mesas, windmills, a dry sky |
-| **Col Blanc** | 24 km winter mountain road | Snow-laden firs, birches, oaks and maples, Christmas trees, frozen lakes, snowy hills and mountains, ice and stone castles, cabins, snow and ice igloos, snowmen, snowfall |
+| **Passo Sera** | 24 km four-lane Alpine pass | Strada's world: lake, forests, villages, tunnels, bridges, snowy peaks |
+| **Mesa Seca** | 24 km four-lane desert highway | Sand dunes, cacti, adobe sand houses, red mesas, windmills, a dry sky |
+| **Col Blanc** | 24 km four-lane winter mountain road | Snow-laden firs, birches, oaks and maples, Christmas trees, frozen lakes, snowy hills and mountains, ice and stone castles, cabins, snow and ice igloos, snowmen, snowfall |
+| **Colline Verdi** | 24 km four-lane hill road | Rolling green fields, wooded hilltops, 31 lakes, lindens, big old trees, banyans and anime trees, wildflowers along the verge |
 
 **Mesa Seca in detail.** The road runs from Puerta del Sol to Pozo Viejo in six sections. It has long straights, sweeping bends, a few tight S-bends and gentle grades.
 
@@ -104,11 +107,22 @@ Switch maps in Pause → Change map. The game reloads, then starts on the chosen
 - **Weather.** The default (Changing) gives bright, cold spells between three snow showers, and slush keeps the road damp. Rain in the settings becomes heavy snow. Snowflakes drift and sway, and stretch into streaks at speed.
 - The road has kerbs on both sides, ploughed snow banks and orange-and-white snow poles all the way.
 
+**Colline Verdi in detail.** The road runs from Prati Alti to the finish at Riva Verde in six sections: Prati Alti, Riva Smeraldo, Bosco del Colle, Le Onde, Cima Verde and Valle Serena. It winds over the crests in S-bends (tightest radius about 113 m) and climbs from about 78 m to 236 m at the Cima Verde hill station, then rolls down through the valley of lakes.
+
+- **Rolling fields.** Green hills roll away on both sides, with mown stripes, tractor tramlines, tall grass and wildflowers along the verge. Green ranges with wooded crowns fill the skyline.
+- **Hilltop woods.** Strada's forest (firs, cypresses, birches, oaks and maples) gathers on the hilltops and high slopes, with dark firs on the summits. The fields near the road stay open, so the hills show.
+- **Tree models.** The four glTF trees in `objects/` stand nearest the road: lindens in hedgerows and copses, lone lindens and big old autumn trees out in the fields, the odd banyan as a landmark, and anime trees along the lake shores (about 1,100 in all). They sway in the wind, light shows through their leaves, and their leaves cast shadows. `tools/model/process-tree.mjs` turns them into the light models in `public/models/trees/` (base on the ground, a set height, fewer bark triangles, WebP textures). Run it with `node tools/model/process-tree.mjs` after changing a model in `objects/`.
+- **Lakes.** 31 lakes lie in the hollows between the fields, 27 of them right beside the road and the rest up to about 230 m out. They reflect the sky and the hills, ripple in the wind and catch the sun. Each shows on the minimap, and the scenic-start list has a lake for each section.
+- **Weather.** The default (Changing) is a bright summer day with one shower over Le Onde; the road dries out again after it.
+- There are no buildings, tunnels or guardrails on this map: just the road, the fields, the woods and the water.
+
 Best times and time-trial ghosts are kept separately for each map. Private drives (two-player) are Passo Sera only. The pace-car ghost runs on Passo Sera only.
 
 The desert code is in `src/map.js` (map choice), `src/desert.js` (the plants, houses, mesas, windmills and their shader) and `src/desert-sites.js` (hamlets and house plots). `src/route.js` holds the desert road and terrain. `tests/desert.test.js` checks the road, the terrain and the house plots.
 
 The winter code is in `src/winter.js` (Christmas decorations, cabins, igloos, castles, snowmen, lakes and their shaders), `src/winter-sites.js` (hamlets, cabin plots, igloo camps and castles), `src/winter-grove.js` (the forest, glades, rocks and shrubs, in the records Strada's forest uses) and `src/winter-trees.js` (where the Christmas trees stand). The snow on the trees is in `src/vegetation.js`. `src/route.js` holds the winter road, the terrain and the lakes. `src/scenery-kit.js` holds the mesh builders and chunk streaming that both new maps share. Snowfall reuses the rain in `src/weather.js`. `tests/winter.test.js` checks the road, the terrain, the lakes, the forest and the building plots.
+
+The hills code is in `src/hills.js` (the lake water), `src/hills-grove.js` (the hilltop woods, field trees and verge flowers, in the records Strada's forest uses), `src/hills-trees.js` (where the tree models stand) and `src/tree-models.js` (loading, streaming, wind and leaf shadows for the tree models). `src/route.js` holds the hill road, the terrain, the hilltops and the lakes; `src/surface.js` draws the fields and `src/light.js` the green ranges on the skyline. `tests/hills.test.js` checks the road, the terrain, the lakes and where the trees stand.
 
 ## Run it
 
@@ -117,7 +131,7 @@ npm install
 npm run dev      # http://127.0.0.1:5173
 npm run build    # production build in dist/
 npm run preview  # serve dist/
-npm test         # 412 unit tests (Strada's 400 + the desert and winter map checks)
+npm test         # 424 unit tests (Strada's 400 + the desert, winter and hills map checks)
 ```
 
 ## Controls
@@ -136,6 +150,7 @@ npm test         # 412 unit tests (Strada's 400 + the desert and winter map chec
 | R | Recover / repair |
 | V | Cruise |
 | P | Photo mode |
+| F | Fullscreen on/off |
 | Esc | Pause menu: garage, map, race, time trial, settings |
 
 Gamepads and touch controls work too (from Strada).
@@ -148,12 +163,13 @@ Internet Download Manager and similar tools take over any browser request whose 
 
 ```
 src/                 game code (Strada + the Grand Velocity modules named above)
-public/models/       Strada's world and car data (.bin/.car) and cars/ with the glTF cars and cars.json
+public/models/       Strada's world and car data (.bin/.car), cars/ with the glTF cars and cars.json, trees/ with the hills tree models and trees.json
 public/audio/        engine packs + CREDITS.txt (sources and licences)
 public/sound/        Strada's two music tracks
 server/              Strada's optional private-drive (two-player) worker; not needed to play
-tools/               Strada's asset checks, tools/model (glTF car pipeline), tools/audio (engine packs)
-vehicles/            source glTF models
+tools/               Strada's asset checks, tools/model (glTF car and tree pipelines), tools/audio (engine packs)
+vehicles/            source glTF car models
+objects/             source glTF tree models (Colline Verdi)
 legacy/              the earlier React version of Grand Velocity, and Strada's original README
 ```
 
@@ -162,5 +178,5 @@ legacy/              the earlier React version of Grand Velocity, and Strada's o
 - Strada (world, rendering, physics, audio engine, Strada cars and music): MIT, © 2026 Leonxlnx and Strada contributors.
 - three.js: MIT (`THREE-LICENSE.txt`). qrcode-generator: MIT (`QR-LICENSE.txt`).
 - Engine recordings: CC BY 3.0. The authors and links are in `public/audio/CREDITS.txt`.
-- The car models in `vehicles/` belong to their respective authors.
+- The car models in `vehicles/` and the tree models in `objects/` belong to their respective authors.
 "# Grand-Velocity" 

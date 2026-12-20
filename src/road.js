@@ -10,7 +10,7 @@ import {erect,finishKit} from './placards.js'
 import {cuts} from './scatter.js'
 import {tunnelLampColors} from './tunnels-light.js'
 import {alpine} from './map.js'
-import {CHUNK,LENGTH,STAGE,drift,RAIL,PAVE,sidePoint,groundPoint,roadPoint,bank,heading,curve,grade,tunnels,ranges,bridges,towns,noise,random,mix,smooth,clamp} from './route.js'
+import {CHUNK,LENGTH,STAGE,drift,RAIL,PAVE,DECK,CROWN,lanePoint,sidePoint,groundPoint,roadPoint,bank,heading,curve,grade,tunnels,ranges,bridges,towns,noise,random,mix,smooth,clamp} from './route.js'
 
 const V=T.Vector3
 const zinc=[.302,.314,.322], black=[.071,.068,.064], concrete=[.507,.478,.421], dark=[.137,.148,.157]
@@ -189,10 +189,10 @@ function crownNormals(packet){
   const {uv,normal}=packet
   for(let i=0;i<uv.length;i+=2){
     const l=uv[i],d=uv[i+1],a=heading(d)
-    roadPoint(d-1,l,0,p)
-    roadPoint(d+1,l,0,q)
+    lanePoint(d-1,l,0,p)
+    lanePoint(d+1,l,0,q)
     q.sub(p)
-    edge.set(Math.cos(a),bank(d)-.00234*l,Math.sin(a))
+    edge.set(Math.cos(a),bank(d)-2*CROWN*l,Math.sin(a))
     edge.cross(q).normalize().toArray(normal,i*1.5)
   }
 }
@@ -225,7 +225,9 @@ export function roadData(start){
   const data=[]
   const b=new Batch(),hill=new Batch(),road=new Batch(),sig=new Batch()
   b.contour=[]
-  strip(road,[-4.585,-3.96,-2.36,0,2.36,3.96,4.585],start,end,2,(d,l)=>roadPoint(d,l,-.00117*l*l))
+  // Four lanes in true metres; uv.x carries the same lateral offset.
+  const across=[...DECK.slice(1).reverse().map(x=>-x),...DECK]
+  strip(road,across,start,end,2,(d,l)=>lanePoint(d,l,-CROWN*l*l))
   // Paint lamp tint into the vertices across each tunnel threshold. The
   // road ahead already has its own exposure when viewed through a portal.
   for(let d=start;d<=end;d+=2){
@@ -234,7 +236,7 @@ export function roadData(start){
     const seam=span&&nearestJoint(span,d)===d
     const rgb=t?tunnelLampColors[tunnels.indexOf(t)]:black
     const weight=t?smooth(-3,4,Math.min(d-t[0],t[1]-d)):0
-    for(let i=0;i<7;i++)road.tone.push(seam?-1:rgb[0]*weight,rgb[1]*weight,rgb[2]*weight)
+    for(let i=0;i<across.length;i++)road.tone.push(seam?-1:rgb[0]*weight,rgb[1]*weight,rgb[2]*weight)
   }
   for(const s of [-1,1]){
     const offsets=cuts.slice()

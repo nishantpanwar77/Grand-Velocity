@@ -6,7 +6,7 @@ import {stoneBounds,stoneSupport,StoneView} from '../src/stone-view.js'
 import {Falesia,parseFalesia} from '../src/falesia.js'
 import {Pietra,parsePietra} from '../src/pietra.js'
 import {Argine,parseArgine} from '../src/argine.js'
-import {roadPoint,heading,random,smooth} from '../src/route.js'
+import {roadPoint,lanePoint,heading,random,smooth} from '../src/route.js'
 
 function load(name,parse){
   const buf=readFileSync(new URL('../public/models/'+name+'.bin',import.meta.url))
@@ -130,7 +130,7 @@ test('Unchanged rows reuse both GPU streams and every coarse replacement bit mat
   const engine={sets,density:1,last:0,landscape}
   const eye=roadPoint(0),mat=new Matrix4()
   for(let i=0;i<6;i++){
-    mat.makeScale(.72,1.12,.8).setPosition(roadPoint(5+i,(i-2.5)*2))
+    mat.makeScale(.72,1.12,.8).setPosition(lanePoint(5+i,(i-2.5)*2))
     for(let id=5;id<=10;id++){
       mat.toArray(sets[id].instanceMatrix.array,i*16)
       sets[id].instanceColor.array[3*i]=i+1

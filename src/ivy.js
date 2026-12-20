@@ -4,7 +4,7 @@
 // The vertex data stays on the GPU for the entire drive.
 import * as T from 'three'
 import {binary} from './asset.js'
-import {blend,forests,heading,roadPoint,smooth,terrainHeight} from './route.js'
+import {blend,forests,heading,roadPoint,smooth,terrainHeight,layout} from './route.js'
 import {common} from './light.js'
 import {cuts} from './scatter.js'
 
@@ -310,7 +310,7 @@ function basis(){
     frame.ax=Math.cos(a)
     frame.az=Math.sin(a)
     frame.d=d
-    frame.l=(x-centre.x)*frame.ax+(z-centre.z)*frame.az
+    frame.l=layout((x-centre.x)*frame.ax+(z-centre.z)*frame.az)
     return frame
   }
 }

@@ -104,4 +104,5 @@ test('Reflection deadlines are bounded and recover immediately from a fast turn 
     assert.deepEqual(effectPlan(q,.48,moving,exportSize),{detail:q.air,atlas:q.shadow,paint:q.probe})
   }
   assert.equal(effectPlan(q,.48,true).atlas,2560)
+  for(const p of profiles.slice(1))assert.deepEqual(effectPlan(p,p.scale,true),{detail:p.air,atlas:p.shadow,paint:p.probe})
 })

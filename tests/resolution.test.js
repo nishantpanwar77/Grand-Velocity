@@ -10,6 +10,8 @@ test('Adaptive never changes the chosen landscape or photo detail',()=>{
   for(const [i,p] of profiles.entries())for(const w of [530,1080,1920,3900])for(const d of [1,2.4]){
     const h=w*.625,plan=resolutionPlan(p,w,h,d)
     assert(plan.floor<=plan.initial&&plan.initial<=plan.maxScale&&plan.floor>0)
+    // A drive starts at the chosen preset, never at a guessed lower budget.
+    assert.equal(plan.initial,p.scale||1)
     const open=pixelBudget(i,plan.floor,true,true),moving=pixelBudget(i,plan.floor,false,true)
     assert.equal(open.view,p)
     assert.equal(moving.view,p)
@@ -18,6 +20,10 @@ test('Adaptive never changes the chosen landscape or photo detail',()=>{
     assert(open.mirrorScale>=moving.mirrorScale)
     const fixed=pixelBudget(i,plan.floor,false,false)
     assert.equal(fixed.scale,p.scale||1)
+    // Without adaptive resolution driving keeps the parked budget exactly.
+    assert.equal(fixed.mirrorScale,open.mirrorScale)
+    const full=pixelBudget(i,plan.maxScale,false,true)
+    assert.equal(full.mirrorScale,open.mirrorScale)
     assert.equal(fixed.driving,false)
     assert.equal(moving.driving,true)
     for(const part of [open,moving]){

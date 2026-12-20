@@ -6,6 +6,7 @@ import {setup} from '../src/chassis.js'
 import {tyreMessage} from '../src/casing.js'
 import {mechanicalDamage,barrierContact} from '../src/contact.js'
 import {AcousticCues} from '../src/sonic-cues.js'
+import {WIDEN} from '../src/route.js'
 
 function driver(id=0,speed=31){
   const events=[]
@@ -90,7 +91,7 @@ test('One-sided steel abrasion has no effect on the far side or during a slide e
   s.scrape=1;s.grinding=1
   for(let j=0;j<720;j++)sample()
   assert.equal(s.ride.burstMask,0)
-  s.l=-3.7
+  s.l=-3.7-WIDEN
   for(let j=0;j<720;j++)sample()
   assert.equal(s.ride.burstMask,5)
   assert.ok(events.every(e=>e.cause==='rail'))

@@ -1,12 +1,38 @@
 import {Vector3, MathUtils} from 'three'
-import {desert,winter,alpine} from './map.js'
+import {desert,winter,hills,alpine} from './map.js'
 import {padAt} from './desert-sites.js'
 import {padAt as snowPad,homes as cabins,igloos,castles} from './winter-sites.js'
 export const {clamp,lerp}=MathUtils
 export const mix=lerp
 export const TAU=Math.PI*2
 export const LENGTH=24000, STAGE=4000, CHUNK=80, PAVE=4.25, RAIL=4.68
-export const sections=winter?[
+// Four lanes. Scenery is laid out against the original two-lane road: PAVE,
+// RAIL and every lateral offset handed to roadPoint, sidePoint, groundPoint
+// and terrainHeight are layout offsets. roadPoint widens that layout once:
+// everything from the old painted edge line outward (shoulder, kerb, rails,
+// verge and beyond) moves out by WIDEN, and the carriageway between the
+// edge lines stretches to fill the new width. The car, traffic, tyre marks
+// and the asphalt itself work in true metres through lanePoint.
+export const WIDEN=3.5
+const KNEE=3.937,STRETCH=(KNEE+WIDEN)/KNEE
+export function lateral(l){return Math.abs(l)<KNEE?l*STRETCH:l+Math.sign(l)*WIDEN}
+export function layout(x){return Math.abs(x)<KNEE+WIDEN?x/STRETCH:x-Math.sign(x)*WIDEN}
+// Cross-fall, in true metres: the wider crown still drops 2.5 cm to the
+// edge, so kerbs, verges and the old layout heights meet it unchanged.
+export const CROWN=.00117*(4.585/(4.585+WIDEN))**2
+// Painted lines and lane centres, in true metres.
+export const EDGE_LINE=3.937+WIDEN, LANE_LINE=EDGE_LINE*.5, LANE_GAP=3.55
+// The asphalt's lateral survey (one side, true metres). Kerbs start at the
+// last cut, where the old 4.585 m edge used to be.
+export const DECK=[0,1.9,LANE_LINE,5.58,3.96+WIDEN,4.585+WIDEN]
+export const sections=hills?[
+  {name:'Prati Alti',label:'High meadows',start:0},
+  {name:'Riva Smeraldo',label:'Emerald lakes',start:4000},
+  {name:'Bosco del Colle',label:'Hilltop forest',start:8000},
+  {name:'Le Onde',label:'Rolling fields',start:12000},
+  {name:'Cima Verde',label:'Hill station',start:16000},
+  {name:'Valle Serena',label:'Valley of lakes',start:20000}
+]:winter?[
   {name:'Les Sapins',label:'Fir woods',start:0},
   {name:'Lac Bleu',label:'Frozen lakes',start:4000},
   {name:'Saint Nicolas',label:'Christmas village',start:8000},
@@ -28,8 +54,8 @@ export const sections=winter?[
   {name:'Passo delle Aquile',label:'Mountain pass',start:16000},
   {name:'Costa d’Oro',label:'Sunset coast',start:20000}
 ]
-export const finishName=winter?'Lac Polaire':desert?'Pozo Viejo':'Punta Stella'
-// Mesa Seca and Col Blanc are open roads: no tunnels, bridges, villages,
+export const finishName=hills?'Riva Verde':winter?'Lac Polaire':desert?'Pozo Viejo':'Punta Stella'
+// Mesa Seca, Col Blanc and Colline Verdi are open roads: no tunnels, bridges, villages,
 // creeks or Strada forest. Their houses are scenery (desert-sites.js,
 // winter-sites.js), not towns with kerbed streets.
 export const tunnels=!alpine?[]:[[1472,1648],[5352,5512],[7112,7352],[10400,10560],[12912,13128],[14800,14944],[16312,16720],[19040,19144],[21136,21336],[22960,23152]]
@@ -115,6 +141,17 @@ const winterRoad={
     trend:[[-1700,58],[0,62],[4000,84],[8000,118],[12000,172],[15200,226],[17600,196],[20000,184],[24000,142],[26500,140]]},
   roll:d=>.6*Math.sin(.0143*d+.4)+.3*Math.sin(.039*d+1.3)
 }
+// Colline Verdi snakes over the fields in S-bends: short straights, a
+// flick back after most bends, and long climbs onto the forested tops.
+const hillsRoad={
+  seed:0x6b3e91,straight:[210,170,230,190,160,220],turn:[.18,.4],tightOdds:[.22,.26,.3,.28,.34,.26],
+  tight:[112,104],wide:[190,360],flick:.55,flickRadius:[130,190],
+  // Up to the hill station at Cima Verde, then down to the valley of lakes.
+  elev:{start:70,step:[360,480],jump:22,lo:-22,hi:22,
+    trend:[[-1700,66],[0,70],[4000,96],[8000,142],[12000,130],[16000,198],[18600,214],[21200,154],[24000,120],[26500,118]]},
+  // Fields roll under the road in long, low waves.
+  roll:d=>1.5*Math.sin(.0068*d+.4)+.6*Math.sin(.0181*d+2.1)
+}
 function openProfile(cfg){
   const rng=random(cfg.seed)
   const nodes=[[-pad-20,0],[-150,0],[90,0]]
@@ -163,6 +200,7 @@ function openProfile(cfg){
 function buildPath(){
   if(desert)openProfile(desertRoad)
   else if(winter)openProfile(winterRoad)
+  else if(hills)openProfile(hillsRoad)
   else alpineProfile()
   for(let i=1;i<size;i++){
     const theta=(A[i-1]+A[i])*.5
@@ -205,9 +243,71 @@ function alpineProfile(){
 buildPath()
 const get=(data,d)=>{const a=clamp(d+pad,1,size-3),i=Math.floor(a);return mix(data[i],data[i+1],a-i)}
 export const heading=d=>get(A,d), grade=d=>get(S,d), altitude=d=>get(Y,d), curve=d=>get(K,d), bank=d=>get(B,d)
-export function roadPoint(d,l=0,h=0,target=new Vector3()){
+// True metres across the carriageway.
+export function lanePoint(d,l=0,h=0,target=new Vector3()){
   const a=heading(d)
   return target.set(get(X,d)+l*Math.cos(a),get(Y,d)+h+l*bank(d),get(Z,d)+l*Math.sin(a))
+}
+// Layout offsets, widened for four lanes (see WIDEN).
+export function roadPoint(d,l=0,h=0,target=new Vector3()){
+  return lanePoint(d,lateral(l),h,target)
+}
+// Artist files bake world positions beside the two-lane road. Find the
+// station square to a point (search a window, then refine), and move that
+// point out exactly as roadPoint moves a layout offset at that station.
+const foot=new Vector3()
+export function stationOf(x,z,lo=-200,hi=LENGTH+200,step=8){
+  let best=lo,far=Infinity
+  for(let d=lo;d<=hi;d+=step){
+    lanePoint(d,0,0,foot)
+    const r=(x-foot.x)**2+(z-foot.z)**2
+    if(r<far){far=r;best=d}
+  }
+  let d=best
+  for(let i=0;i<6;i++){
+    lanePoint(d,0,0,foot)
+    const a=heading(d)
+    const next=clamp(d+(x-foot.x)*Math.sin(a)-(z-foot.z)*Math.cos(a),best-step,best+step)
+    if(Math.abs(next-d)<.0005){d=next;break}
+    d=next
+  }
+  return d
+}
+// Refine a station from a nearby seed (for large, coherent vertex sets).
+export function stationNear(x,z,seed){
+  let d=seed
+  for(let i=0;i<5;i++){
+    lanePoint(d,0,0,foot)
+    const a=heading(d),step=(x-foot.x)*Math.sin(a)-(z-foot.z)*Math.cos(a)
+    d+=step
+    if(Math.abs(step)<.0005)break
+  }
+  return d
+}
+// The ground under a world point before and after the road widened: the
+// terrain there now comes from a layout offset WIDEN nearer the road.
+export function groundChange(x,z,d){
+  lanePoint(d,0,0,foot)
+  const a=heading(d)
+  const l=(x-foot.x)*Math.cos(a)+(z-foot.z)*Math.sin(a)
+  return {before:narrowHeight(d,l),after:terrainHeight(d,layout(l))}
+}
+export function widenWorld(array,i,d){
+  lanePoint(d,0,0,foot)
+  const a=heading(d),c=Math.cos(a),s=Math.sin(a)
+  const l=(array[i]-foot.x)*c+(array[i+2]-foot.z)*s
+  const shift=lateral(l)-l
+  // Rise as the verge does (widenRise), fading out at the lake level.
+  array[i]+=shift*c;array[i+1]+=shift*bank(d)*clamp((array[i+1]+7)/2,0,1);array[i+2]+=shift*s
+  return shift
+}
+// Move a rigid landmark out with the ground beside it. Waterside sites keep
+// their height so the piers and moorings stay on the lake.
+export function widenAnchor(position,lo,hi,level=false){
+  const at=position.toArray(),y=at[1]
+  widenWorld(at,0,stationOf(at[0],at[2],lo,hi,4))
+  if(level)at[1]=y
+  return position.fromArray(at)
 }
 export function direction(d,target=new Vector3()){
   const a=heading(d)
@@ -223,7 +323,9 @@ export const creekExtent=d=>blend(d,creeks,31)
 export const creekWidth=d=>10.84+1.38*noise(d*.034,932)+.516*noise(d*.093,388)
 // Sample the longitudinal profile through a monotone warp. Closely
 // spaced contours form little pools and rapids without reversing the flow.
-export const creekHead=d=>altitude(d+1.538*Math.sin(.45*d)+.171*Math.sin(1.34*d))-.388+bank(d)*5.25
+const creekLevel=d=>altitude(d+1.538*Math.sin(.45*d)+.171*Math.sin(1.34*d))-.388+bank(d)*5.25
+// The bed beside the four lanes rises with the verge (widenRise).
+export const creekHead=d=>creekLevel(d)+bank(d)*WIDEN
 // Uneven banks left by the plough. Their height also controls the snow
 // coverage in the ground material. Keep the kerbs and bridge joints clear.
 export function drift(d,l){
@@ -241,7 +343,7 @@ const dune=new Vector3()
 // pads are levelled (desert-sites.js).
 function desertHeight(d,l){
   const a=Math.max(0,Math.abs(l)-PAVE)
-  const gradeBias=bank(d)*clamp(l,-32,32)
+  const gradeBias=bank(d)*lateral(clamp(l,-32,32))
   const {x,z}=sidePoint(d,l,0,dune)
   const far=Math.abs(l)
   const swale=-.42*smooth(.5,3.2,a)*(1-smooth(5.5,13,a))
@@ -259,7 +361,7 @@ function desertHeight(d,l){
 const snowAt=new Vector3()
 function winterRaw(d,l){
   const a=Math.max(0,Math.abs(l)-PAVE),far=Math.abs(l),side=l<0?-1:1
-  const gradeBias=bank(d)*clamp(l,-32,32)
+  const gradeBias=bank(d)*lateral(clamp(l,-32,32))
   const {x,z}=sidePoint(d,l,0,snowAt)
   const berm=(.42+.3*noise(d*.09,side*31))*smooth(.6,1.8,a)*(1-smooth(2.8,5.4,a))
   const ditch=-.3*smooth(4.6,7,a)*(1-smooth(9,16,a))
@@ -270,6 +372,29 @@ function winterRaw(d,l){
   const crag=smooth(140,380,far)*Math.max(0,noise(x*.0059-4.1,z*.0059+8.3)-.1)*(18+30*wall)
   const pad=snowPad(d,l)
   const h=berm+ditch+smooth(5,26,a)*(floor+.9)*(1-.9*pad)+(slope+crag)*(1-pad)
+  return altitude(d)+gradeBias-.038+smooth(0,.84,a)*h
+}
+// Colline Verdi: a soft grass shoulder and a shallow swale, then smooth
+// rolling fields. The road runs along the hillsides, so one side climbs
+// while the other falls away, and forested tops rise farther out. Lakes
+// sit in their own flattened hollows, as on Col Blanc.
+const fieldAt=new Vector3()
+// 0 on open grass, 1 on a hilltop crowned with forest (hills-grove.js).
+export function hilltop(x,z){
+  return smooth(-.12,.5,noise(x*.0019+5.1,z*.0019-3.3)+.3*noise(x*.0063-1.7,z*.0063+8.2))
+}
+function hillsRaw(d,l){
+  const a=Math.max(0,Math.abs(l)-PAVE),far=Math.abs(l),side=l<0?-1:1
+  const gradeBias=bank(d)*lateral(clamp(l,-32,32))
+  const {x,z}=sidePoint(d,l,0,fieldAt)
+  const verge=.14*smooth(.4,1.6,a)*(1-smooth(2.4,4.2,a))
+  const swale=-.32*smooth(3.4,5.6,a)*(1-smooth(7.5,13,a))
+  const swell=8.5*noise(x*.0046,z*.0046)+3.2*noise(x*.0121+3.1,z*.0121-2.7)+.6*noise(x*.034,z*.034+1.3)
+  // The same field leans the valley: uphill on one side, downhill on the other.
+  const lean=side*noise(d*.00085+2.3,4.9)
+  const across=smooth(10,170,far)*(9+24*lean)
+  const tops=smooth(70,330,far)*(14+66*hilltop(x,z))
+  const h=verge+swale+smooth(5,30,a)*(swell+1.1)+across+tops
   return altitude(d)+gradeBias-.038+smooth(0,.84,a)*h
 }
 // Lakes are ellipses in route coordinates with a wavy shore. r is 1 near
@@ -297,19 +422,22 @@ export function lakeAt(d,l){
   for(const k of lakes)if(d>k.lo&&d<k.hi)best=Math.min(best,lakeRadius(k,d,l))
   return best
 }
-function winterHeight(d,l){
-  let h=winterRaw(d,l)
+const lakeRaw=hills?hillsRaw:winterRaw
+function lakeHeight(d,l){
+  let h=lakeRaw(d,l)
   for(const k of lakes)if(d>k.lo&&d<k.hi)h=lakeShape(k,h,d,l)
   return h
 }
 function placeLakes(){
-  const rng=random(0x1ce1a7)
-  const buildings=[...cabins,...igloos,...castles]
+  const rng=random(hills?0x7a4c2d:0x1ce1a7)
+  const buildings=hills?[]:[...cabins,...igloos,...castles]
+  // The green valleys hold more lakes beside the road than the snowy ones.
+  const nearOdds=hills?.62:.5,gap=hills?[440,640]:[500,760]
   for(let d=380,tries=0;d<LENGTH+500;){
     // A rejected site gets two more tries at the same station.
-    if(tries===0)d+=500+rng()*760
+    if(tries===0)d+=gap[0]+rng()*gap[1]
     tries=(tries+1)%3
-    const near=rng()<.5,side=rng()<.5?-1:1
+    const near=rng()<nearOdds,side=rng()<.5?-1:1
     let rd,rl,l
     if(near){
       rd=40+rng()*55;rl=18+rng()*20
@@ -331,7 +459,7 @@ function placeLakes(){
     for(let i=0;i<=7;i++)for(let j=0;j<24;j++){
       const rho=i/7*1.25,th=j/24*TAU
       const R=1+.14*Math.sin(2*th+k.ph[0])+.08*Math.sin(3*th+k.ph[1])+.04*Math.sin(5*th+k.ph[2])
-      const h=winterRaw(d+Math.cos(th)*rho*R*rd,l+Math.sin(th)*rho*R*rl)
+      const h=lakeRaw(d+Math.cos(th)*rho*R*rd,l+Math.sin(th)*rho*R*rl)
       lowest=Math.min(lowest,h);highest=Math.max(highest,h)
     }
     // A far lake perched on a steep wall would need a deep terrace cut.
@@ -341,16 +469,28 @@ function placeLakes(){
     tries=0
   }
 }
-if(winter)placeLakes()
+if(winter||hills)placeLakes()
 export function terrainHeight(d,l){
-  if(winter)return winterHeight(d,l)
+  if(winter||hills)return lakeHeight(d,l)
   if(desert)return desertHeight(d,l)
+  const y=narrowHeight(d,l)
+  return y+widenRise(d,l,y)
+}
+// The alpine relief keeps the shape it had beside the two-lane road, since
+// baked meshes (crinale, riva, the cable car) were surveyed against it. Only
+// the verge tilt follows the widened offsets, fading out at the lake level.
+export function widenRise(d,l,y){
+  const c=clamp(l,-32,32)
+  return bank(d)*(lateral(c)-c)*clamp((y+7)/2,0,1)
+}
+const farAt=new Vector3()
+export function narrowHeight(d,l){
   if(l< -32){
     // Continue the road section down to the actual water level. The old
     // profile resumed climbing offshore and was cut off at a constant
     // offset, leaving angular yellow wedges across the mouth of a bay.
     if(l<=-166)return -7
-    const edge=terrainHeight(d,-32)
+    const edge=narrowHeight(d,-32)
     if(edge<0)return -7
     const wood=blend(d,forests,76)
     const broad=noise(d*.0082,62.59),bay=noise(d*.021,19.36)
@@ -398,7 +538,7 @@ export function terrainHeight(d,l){
       if(ext>0){
         const end=creekWidth(d)
         const channel=smooth(5.03,6.55,l)*(1-smooth(end-1.62,end+.57,l))
-        const flood=creekHead(d)-altitude(d)-gradeBias-.44+rocky*.212
+        const flood=creekLevel(d)-altitude(d)-gradeBias-.44+rocky*.212
         const rise=.113+Math.max(0,l-end)*(.87+strength*.722)+rocky*.678
         const slope=mix(rise,height,smooth(end+2.35,20.,l))
         height=mix(height,mix(slope,flood,channel),ext*smooth(4.93,5.51,l))
@@ -422,7 +562,8 @@ export function terrainHeight(d,l){
   }
   let final=mix(y,Math.min(-3,y-51),notch)
   if(l>25){
-    const p=sidePoint(d,l)
+    const c=Math.min(l,32),p=lanePoint(d,c,0,farAt)
+    p.x+=l-c
     const n=noise(p.x*.006,p.z*.006)
     const far=altitude(d)+10+Math.min(126,l*.433)*(.68+.56*n)+noise(d*.019,l*.052)*6
     final=mix(final,far,smooth(25,84,l))

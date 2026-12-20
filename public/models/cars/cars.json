@@ -1876,5 +1876,931 @@
     "tris": 204232,
     "farTris": 11086,
     "notes": "stylised proportions: scaled by height (about 1.8 m), not by a real wheelbase"
+  },
+  {
+    "id": "zonda-cinque",
+    "file": "zonda-cinque.glb",
+    "far": "zonda-cinque-far.glb",
+    "bytes": 1915584,
+    "source": "2009_pagani_zonda_cinque.glb",
+    "identity": "Pagani Zonda Cinque (2009), white over exposed carbon with a red stripe",
+    "length": 4.457,
+    "width": 2.126,
+    "height": 1.144,
+    "wheelbase": 2.73,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0.8309,
+        "y": 0.305,
+        "z": 1.365,
+        "r": 0.305,
+        "w": 0.2772
+      },
+      {
+        "id": "fr",
+        "x": -0.8309,
+        "y": 0.305,
+        "z": 1.365,
+        "r": 0.305,
+        "w": 0.2772
+      },
+      {
+        "id": "rl",
+        "x": 0.8417,
+        "y": 0.3266,
+        "z": -1.365,
+        "r": 0.3266,
+        "w": 0.3514
+      },
+      {
+        "id": "rr",
+        "x": -0.8417,
+        "y": 0.3266,
+        "z": -1.365,
+        "r": 0.3266,
+        "w": 0.3514
+      }
+    ],
+    "materials": {
+      "paint": [
+        "MAT_Zonda_Cinque_Coupe_Metallic_Orange"
+      ],
+      "glass": [
+        "MAT_Glass.002"
+      ],
+      "head": [
+        "MAT_Lights#front"
+      ],
+      "tail": [
+        "MAT_Lights#rear"
+      ],
+      "rim": [
+        "Pagani_ZondaCinqueRoadsterRewardRecycled_2010_Wheel1A_3D_3DWheel1B_Material#rim"
+      ],
+      "tyre": []
+    },
+    "livery": true,
+    "eye": [
+      0.37,
+      0.96,
+      0.1
+    ],
+    "hood": [
+      0,
+      1.162,
+      0.548
+    ],
+    "bumper": [
+      0,
+      0.45,
+      2.252
+    ],
+    "tris": 129048,
+    "farTris": 11585,
+    "notes": ""
+  },
+  {
+    "id": "huayra",
+    "file": "huayra.glb",
+    "far": "huayra-far.glb",
+    "bytes": 2556120,
+    "source": "2014_pagani_huayra.glb",
+    "identity": "",
+    "length": 4.613,
+    "width": 2.387,
+    "height": 1.154,
+    "wheelbase": 2.795,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0.833,
+        "y": 0.3332,
+        "z": 1.3975,
+        "r": 0.3332,
+        "w": 0.2915
+      },
+      {
+        "id": "fr",
+        "x": -0.833,
+        "y": 0.3332,
+        "z": 1.3975,
+        "r": 0.3332,
+        "w": 0.2915
+      },
+      {
+        "id": "rl",
+        "x": 0.8416,
+        "y": 0.3562,
+        "z": -1.3975,
+        "r": 0.3562,
+        "w": 0.3639
+      },
+      {
+        "id": "rr",
+        "x": -0.8416,
+        "y": 0.3562,
+        "z": -1.3975,
+        "r": 0.3562,
+        "w": 0.3639
+      }
+    ],
+    "materials": {
+      "paint": [
+        "tempestaPagani_Huayra_2014Paint_Material1"
+      ],
+      "glass": [
+        "tempestaPagani_Huayra_2014Window_Material1"
+      ],
+      "head": [
+        "tempestaPagani_Huayra_2014LightA_Material1#front"
+      ],
+      "tail": [
+        "red_glass",
+        "tempestaPagani_Huayra_2014LightA_Material1#rear"
+      ],
+      "rim": [
+        "tempestaPagani_Huayra_2014_Wheel1D_3D_3DWheel1D_Material1#rim"
+      ],
+      "tyre": []
+    },
+    "eye": [
+      0.379,
+      0.975,
+      0.08
+    ],
+    "hood": [
+      0,
+      1.076,
+      0.746
+    ],
+    "bumper": [
+      0,
+      0.45,
+      2.391
+    ],
+    "tris": 160438,
+    "farTris": 11187,
+    "notes": ""
+  },
+  {
+    "id": "chiron-ss",
+    "file": "chiron-ss.glb",
+    "far": "chiron-ss-far.glb",
+    "bytes": 2334172,
+    "source": "2021_bugatti_chiron_super_sport_300.glb",
+    "identity": "Bugatti Chiron Super Sport 300+ (2019-21), exposed black carbon with orange stripes",
+    "length": 4.772,
+    "width": 2.182,
+    "height": 1.178,
+    "wheelbase": 2.711,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0.873,
+        "y": 0.3235,
+        "z": 1.3555,
+        "r": 0.3235,
+        "w": 0.3144
+      },
+      {
+        "id": "fr",
+        "x": -0.873,
+        "y": 0.3235,
+        "z": 1.3555,
+        "r": 0.3235,
+        "w": 0.3144
+      },
+      {
+        "id": "rl",
+        "x": 0.8354,
+        "y": 0.3386,
+        "z": -1.3555,
+        "r": 0.3386,
+        "w": 0.3715
+      },
+      {
+        "id": "rr",
+        "x": -0.8354,
+        "y": 0.3386,
+        "z": -1.3555,
+        "r": 0.3386,
+        "w": 0.3715
+      }
+    ],
+    "materials": {
+      "paint": [
+        "CH1Bugatti_ChironSuperSportWRE_2020Paint_Material1",
+        "CH1Bugatti_ChironSuperSportWRE_2020Carbon1_Material1"
+      ],
+      "glass": [
+        "CH1Bugatti_ChironSuperSportWRE_2020Window_Material1"
+      ],
+      "head": [
+        "CH1Bugatti_ChironSuperSportWRE_2020LightA_Material1#front"
+      ],
+      "tail": [
+        "RED_GLASS",
+        "CH1Bugatti_ChironSuperSportWRE_2020LightA_Material1#rear"
+      ],
+      "rim": [
+        "CH1Bugatti_ChironSuperSportWRE_2020_Wheel1A_3D_3DWheel1A_Material1#rim"
+      ],
+      "tyre": []
+    },
+    "eye": [
+      0.39,
+      0.98,
+      0
+    ],
+    "hood": [
+      0,
+      1.106,
+      0.613
+    ],
+    "bumper": [
+      0,
+      0.45,
+      2.261
+    ],
+    "tris": 187406,
+    "farTris": 11409,
+    "notes": ""
+  },
+  {
+    "id": "bolide",
+    "file": "bolide.glb",
+    "far": "bolide-far.glb",
+    "bytes": 1125424,
+    "source": "2025_bugatti_bolide.glb",
+    "identity": "",
+    "length": 4.802,
+    "width": 2.256,
+    "height": 1.128,
+    "wheelbase": 2.75,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0.8522,
+        "y": 0.342,
+        "z": 1.375,
+        "r": 0.342,
+        "w": 0.3252
+      },
+      {
+        "id": "fr",
+        "x": -0.8522,
+        "y": 0.342,
+        "z": 1.375,
+        "r": 0.342,
+        "w": 0.3252
+      },
+      {
+        "id": "rl",
+        "x": 0.8577,
+        "y": 0.356,
+        "z": -1.375,
+        "r": 0.356,
+        "w": 0.3633
+      },
+      {
+        "id": "rr",
+        "x": -0.8577,
+        "y": 0.356,
+        "z": -1.375,
+        "r": 0.356,
+        "w": 0.3633
+      }
+    ],
+    "materials": {
+      "paint": [
+        "main1"
+      ],
+      "glass": [
+        "window1"
+      ],
+      "head": [
+        "emis#front"
+      ],
+      "tail": [
+        "emis#rear"
+      ],
+      "rim": [
+        "misc1#rim"
+      ],
+      "tyre": []
+    },
+    "livery": true,
+    "eye": [
+      0.38,
+      0.84,
+      0.05
+    ],
+    "hood": [
+      0,
+      0.884,
+      0.963
+    ],
+    "bumper": [
+      0,
+      0.45,
+      2.379
+    ],
+    "tris": 25937,
+    "farTris": 11930,
+    "notes": ""
+  },
+  {
+    "id": "sf90",
+    "file": "sf90.glb",
+    "far": "sf90-far.glb",
+    "bytes": 1700952,
+    "source": "2020_ferrari_sf90_stradale.glb",
+    "identity": "",
+    "length": 4.713,
+    "width": 2.311,
+    "height": 1.222,
+    "wheelbase": 2.65,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0.8475,
+        "y": 0.3512,
+        "z": 1.325,
+        "r": 0.3512,
+        "w": 0.2873
+      },
+      {
+        "id": "fr",
+        "x": -0.8475,
+        "y": 0.3512,
+        "z": 1.325,
+        "r": 0.3512,
+        "w": 0.2873
+      },
+      {
+        "id": "rl",
+        "x": 0.8183,
+        "y": 0.3553,
+        "z": -1.325,
+        "r": 0.3553,
+        "w": 0.3431
+      },
+      {
+        "id": "rr",
+        "x": -0.8183,
+        "y": 0.3553,
+        "z": -1.325,
+        "r": 0.3553,
+        "w": 0.3431
+      }
+    ],
+    "materials": {
+      "paint": [
+        "modelMAT_Carpaint_ROSSO_CORSA1"
+      ],
+      "glass": [
+        "modelMAT_Glass1"
+      ],
+      "head": [
+        "modelMAT_Lights1#front"
+      ],
+      "tail": [
+        "red_glass",
+        "modelMAT_Lights1#rear"
+      ],
+      "rim": [
+        "fer1Ferrari_SF90Stradale_2020_Wheel1A_3D_3DWheel2A_Material1"
+      ],
+      "tyre": [
+        "modelMAT_Tire_Brake1",
+        "modelMAT_Tire_Disk1",
+        "modelMAT_Tire_Hub1"
+      ]
+    },
+    "eye": [
+      0.38,
+      0.965,
+      0.04
+    ],
+    "hood": [
+      0,
+      1.056,
+      0.744
+    ],
+    "bumper": [
+      0,
+      0.45,
+      2.49
+    ],
+    "tris": 108479,
+    "farTris": 11622,
+    "notes": ""
+  },
+  {
+    "id": "lykan",
+    "file": "lykan.glb",
+    "far": "lykan-far.glb",
+    "bytes": 2095596,
+    "source": "2015_w_motors_lykan_hypersport.glb",
+    "identity": "",
+    "length": 4.523,
+    "width": 2.052,
+    "height": 1.201,
+    "wheelbase": 2.63,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0.7374,
+        "y": 0.3338,
+        "z": 1.315,
+        "r": 0.3338,
+        "w": 0.2846
+      },
+      {
+        "id": "fr",
+        "x": -0.7374,
+        "y": 0.3338,
+        "z": 1.315,
+        "r": 0.3338,
+        "w": 0.2846
+      },
+      {
+        "id": "rl",
+        "x": 0.7885,
+        "y": 0.354,
+        "z": -1.315,
+        "r": 0.354,
+        "w": 0.3487
+      },
+      {
+        "id": "rr",
+        "x": -0.7885,
+        "y": 0.354,
+        "z": -1.315,
+        "r": 0.354,
+        "w": 0.3487
+      }
+    ],
+    "materials": {
+      "paint": [
+        "WMotors_LykanHyperSportRewardRecycled_2015Paint_Material"
+      ],
+      "glass": [
+        "windows"
+      ],
+      "head": [
+        "WMotors_LykanHyperSportRewardRecycled_2015LightA_Material#front"
+      ],
+      "tail": [
+        "WMotors_LykanHyperSportRewardRecycled_2015LightA_Material#rear"
+      ],
+      "rim": [
+        "material"
+      ],
+      "tyre": [
+        "tire"
+      ]
+    },
+    "eye": [
+      0.355,
+      0.98,
+      -0.08
+    ],
+    "hood": [
+      0,
+      1.122,
+      0.53
+    ],
+    "bumper": [
+      0,
+      0.45,
+      2.315
+    ],
+    "tris": 129396,
+    "farTris": 11016,
+    "notes": ""
+  },
+  {
+    "id": "lykan-halloween",
+    "file": "lykan-halloween.glb",
+    "far": "lykan-halloween-far.glb",
+    "bytes": 780676,
+    "source": "w_motors_lykan_hypersport_halloween_edition.glb",
+    "identity": "W Motors Lykan HyperSport, Halloween edition (Asphalt 8 game model), white widebody",
+    "length": 5.138,
+    "width": 2.206,
+    "height": 1.219,
+    "wheelbase": 2.63,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0.8103,
+        "y": 0.3486,
+        "z": 1.315,
+        "r": 0.3486,
+        "w": 0.3607
+      },
+      {
+        "id": "fr",
+        "x": -0.8103,
+        "y": 0.3486,
+        "z": 1.315,
+        "r": 0.3486,
+        "w": 0.3607
+      },
+      {
+        "id": "rl",
+        "x": 0.9102,
+        "y": 0.3619,
+        "z": -1.315,
+        "r": 0.3619,
+        "w": 0.3744
+      },
+      {
+        "id": "rr",
+        "x": -0.9102,
+        "y": 0.3619,
+        "z": -1.315,
+        "r": 0.3619,
+        "w": 0.3744
+      }
+    ],
+    "materials": {
+      "paint": [
+        "Material.001"
+      ],
+      "glass": [],
+      "head": [
+        "Material.009#front"
+      ],
+      "tail": [
+        "Material.009#rear"
+      ],
+      "rim": [
+        "Material.005#rim"
+      ],
+      "tyre": [
+        "Material.010"
+      ]
+    },
+    "livery": true,
+    "eye": [
+      0.38,
+      1,
+      -0.2
+    ],
+    "hood": [
+      0,
+      1.213,
+      0.234
+    ],
+    "bumper": [
+      0,
+      0.45,
+      2.941
+    ],
+    "tris": 31743,
+    "farTris": 11561,
+    "notes": ""
+  },
+  {
+    "id": "viper-acr",
+    "file": "viper-acr.glb",
+    "far": "viper-acr-far.glb",
+    "bytes": 1363612,
+    "source": "2016_dodge_viper_acr.glb",
+    "identity": "",
+    "length": 4.539,
+    "width": 1.965,
+    "height": 1.278,
+    "wheelbase": 2.51,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0.8126,
+        "y": 0.3301,
+        "z": 1.2541,
+        "r": 0.3301,
+        "w": 0.2764
+      },
+      {
+        "id": "fr",
+        "x": -0.8119,
+        "y": 0.3301,
+        "z": 1.2559,
+        "r": 0.3301,
+        "w": 0.2777
+      },
+      {
+        "id": "rl",
+        "x": 0.7811,
+        "y": 0.3557,
+        "z": -1.2549,
+        "r": 0.3557,
+        "w": 0.3522
+      },
+      {
+        "id": "rr",
+        "x": -0.7811,
+        "y": 0.3548,
+        "z": -1.2551,
+        "r": 0.3548,
+        "w": 0.3522
+      }
+    ],
+    "materials": {
+      "paint": [
+        "CarPaint_AO_1"
+      ],
+      "glass": [
+        "glass"
+      ],
+      "head": [
+        "glass_light#front"
+      ],
+      "tail": [
+        "emiss",
+        "glass_light#rear"
+      ],
+      "rim": [
+        "rims_AO"
+      ],
+      "tyre": [
+        "tire"
+      ]
+    },
+    "eye": [
+      0.366,
+      1,
+      -0.3
+    ],
+    "hood": [
+      0,
+      1.182,
+      -0.16
+    ],
+    "bumper": [
+      0,
+      0.45,
+      2.181
+    ],
+    "tris": 80769,
+    "farTris": 11409,
+    "notes": ""
+  },
+  {
+    "id": "bmw-m8",
+    "file": "bmw-m8.glb",
+    "far": "bmw-m8-far.glb",
+    "bytes": 4103484,
+    "source": "bmw_m8_competition_widebody.glb",
+    "identity": "BMW M8 Competition coupe (2020), widebody tuner build, grey with F7THY livery",
+    "length": 4.994,
+    "width": 2.165,
+    "height": 1.273,
+    "wheelbase": 2.827,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0.8935,
+        "y": 0.3318,
+        "z": 1.4135,
+        "r": 0.3318,
+        "w": 0.3015
+      },
+      {
+        "id": "fr",
+        "x": -0.8935,
+        "y": 0.3318,
+        "z": 1.4135,
+        "r": 0.3318,
+        "w": 0.3015
+      },
+      {
+        "id": "rl",
+        "x": 0.9081,
+        "y": 0.3318,
+        "z": -1.4135,
+        "r": 0.3318,
+        "w": 0.3015
+      },
+      {
+        "id": "rr",
+        "x": -0.9081,
+        "y": 0.3318,
+        "z": -1.4135,
+        "r": 0.3318,
+        "w": 0.3015
+      }
+    ],
+    "materials": {
+      "paint": [
+        "BMW_M8RewardRecycled_2020Paint_Material"
+      ],
+      "glass": [
+        "BMW_M8RewardRecycled_2020WindowInside_Material",
+        "BMW_M8RewardRecycled_2020Window_Material"
+      ],
+      "head": [
+        "whitelight",
+        "BMW_M8RewardRecycled_2020LightA_Material#front"
+      ],
+      "tail": [
+        "redlight",
+        "BMW_M8RewardRecycled_2020LightA_Material#rear"
+      ],
+      "rim": [
+        "rim.001"
+      ],
+      "tyre": [
+        "tire.001"
+      ]
+    },
+    "eye": [
+      0.409,
+      1.08,
+      -0.35
+    ],
+    "hood": [
+      0,
+      1.225,
+      0.109
+    ],
+    "bumper": [
+      0,
+      0.45,
+      2.38
+    ],
+    "tris": 304935,
+    "farTris": 9902,
+    "notes": ""
+  },
+  {
+    "id": "supra-adro",
+    "file": "supra-adro.glb",
+    "far": "supra-adro-far.glb",
+    "bytes": 4162528,
+    "source": "2025_toyota_gr_supra_adro_widebody_kit.glb",
+    "identity": "Toyota GR Supra (2025) with the ADRO widebody kit, green",
+    "length": 4.535,
+    "width": 2.163,
+    "height": 1.273,
+    "wheelbase": 2.47,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0.8637,
+        "y": 0.3406,
+        "z": 1.235,
+        "r": 0.3406,
+        "w": 0.3072
+      },
+      {
+        "id": "fr",
+        "x": -0.8637,
+        "y": 0.3406,
+        "z": 1.235,
+        "r": 0.3406,
+        "w": 0.3072
+      },
+      {
+        "id": "rl",
+        "x": 0.9137,
+        "y": 0.3424,
+        "z": -1.235,
+        "r": 0.3424,
+        "w": 0.3359
+      },
+      {
+        "id": "rr",
+        "x": -0.9137,
+        "y": 0.3424,
+        "z": -1.235,
+        "r": 0.3424,
+        "w": 0.336
+      }
+    ],
+    "materials": {
+      "paint": [
+        "adroToyota_GRSupraV2TNR3_2021PaintTNR_Material1"
+      ],
+      "glass": [],
+      "head": [
+        "adroToyota_GRSupraV2TNR3_2021LightD_Material1#front"
+      ],
+      "tail": [
+        "red_glass",
+        "adroToyota_GRSupraV2TNR3_2021LightD_Material1#rear"
+      ],
+      "rim": [
+        "rimMI_ChangeA_Rim_20000908"
+      ],
+      "tyre": [
+        "rims_TNRRims_142A18WaTireBlur_Material1"
+      ]
+    },
+    "eye": [
+      0.411,
+      1.04,
+      -0.45
+    ],
+    "hood": [
+      0,
+      1.256,
+      -0.078
+    ],
+    "bumper": [
+      0,
+      0.45,
+      2.221
+    ],
+    "tris": 306098,
+    "farTris": 10531,
+    "notes": ""
+  },
+  {
+    "id": "ferrari-sf26",
+    "file": "ferrari-sf26.glb",
+    "far": "ferrari-sf26-far.glb",
+    "bytes": 4469120,
+    "source": "2026_ferrari_sf-26.glb",
+    "identity": "Ferrari SF-26 Formula 1 car (2026), red/white livery, driver in cockpit",
+    "length": 5.319,
+    "width": 1.882,
+    "height": 1.178,
+    "wheelbase": 3.4,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0.7694,
+        "y": 0.3445,
+        "z": 1.7,
+        "r": 0.3445,
+        "w": 0.3431
+      },
+      {
+        "id": "fr",
+        "x": -0.7696,
+        "y": 0.3445,
+        "z": 1.7,
+        "r": 0.3445,
+        "w": 0.3431
+      },
+      {
+        "id": "rl",
+        "x": 0.7342,
+        "y": 0.3441,
+        "z": -1.7,
+        "r": 0.3441,
+        "w": 0.3912
+      },
+      {
+        "id": "rr",
+        "x": -0.7342,
+        "y": 0.3441,
+        "z": -1.7,
+        "r": 0.3441,
+        "w": 0.3912
+      }
+    ],
+    "materials": {
+      "paint": [
+        "sf25_paints"
+      ],
+      "glass": [
+        "glass"
+      ],
+      "head": [],
+      "tail": [
+        "rear_light.001"
+      ],
+      "rim": [
+        "sf25_wheel_hub"
+      ],
+      "tyre": [
+        "tyre_tread",
+        "tyre_sides"
+      ]
+    },
+    "livery": true,
+    "eye": [
+      0,
+      0.9,
+      0.15
+    ],
+    "hood": [
+      0,
+      1.176,
+      -0.09
+    ],
+    "bumper": [
+      0,
+      0.45,
+      2.869
+    ],
+    "tris": 272038,
+    "farTris": 10527,
+    "notes": ""
   }
 ]

@@ -2,6 +2,7 @@
 // parts. The same pivot hierarchy is keyed in art/Osservatorio.blend.
 import * as T from 'three'
 import {binary} from './asset.js'
+import {widenAnchor} from './route.js'
 import {common} from './light.js'
 
 const vertex=/*glsl*/`
@@ -183,6 +184,7 @@ export async function loadObservatory(u){
   const root=new T.Group()
   root.name='Osservatorio delle Aquile'
   root.position.set(site.east,site.elevation,-site.north)
+  widenAnchor(root.position,17600,18850)
   root.rotation.y=site.azimuth
   root.visible=false
   const mesh=new T.Mesh(geometry,material)

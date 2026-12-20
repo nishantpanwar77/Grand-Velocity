@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {binary} from './asset.js'
 import {common} from './light.js'
-import {bank,heading,roadPoint,altitude,terrainHeight,smooth,STAGE,LENGTH} from './route.js'
+import {bank,heading,roadPoint,altitude,terrainHeight,smooth,STAGE,LENGTH,lateral,WIDEN} from './route.js'
 import {cuts} from './scatter.js'
 
 const FINISH=LENGTH/STAGE
@@ -41,7 +41,7 @@ async function archive(){
     geometry.setAttribute('normal',new T.BufferAttribute(normal,3,true))
     geometry.setAttribute('enamel',new T.BufferAttribute(enamel,4))
     geometry.setIndex(new T.BufferAttribute(ids,1))
-    geometry.boundingSphere=new T.Sphere(new T.Vector3(0,2.8,-.25),6.81)
+    geometry.boundingSphere=new T.Sphere(new T.Vector3(0,2.8,-.25),6.81+WIDEN)
     return {geometry,datum:xyz.slice(),far,near}
   }
   const kits=[read(),read()]
@@ -63,7 +63,7 @@ function foot(d,l,t,read){
   const b=read(k,s,r),e=read(k+2,s,i)
   const h=p+q<1?read(k,s,i)*(1-p-q)+b*p+e*q:
     read(k+2,s,r)*(p+q-1)+b*(1-q)+e*(1-p)
-  return h-altitude(d)-bank(d)*l
+  return h-altitude(d)-bank(d)*lateral(l)
 }
 
 // Surveyed in metres from the painted line. The first two columns are the
@@ -99,10 +99,12 @@ function fit(kit,d){
       if(z<-.36)z+=.806-survey[x<0?0:1]
       else if(x>0)x+=survey[2]
     }
-    // Preserve the rigid lens housings and their common optical axis.
-    let y=h+slope*x
+    // Preserve the rigid lens housings and their common optical axis. The
+    // masts stand beyond the four lanes; the finish gantry spans them.
+    const across=lateral(x)
+    let y=h+slope*across
     if(h<.71)y+=foot(d,x,-z,read)*(1-smooth(.067,.71,h))
-    pos.setXYZ(i,x,y,z)
+    pos.setXYZ(i,across,y,z)
   }
   pos.needsUpdate=true
 }
@@ -129,7 +131,7 @@ const vertex=/*glsl*/`
       // A stiff feather spar anchors the sleeve. The print and folded
       // fabric share the same displacement on the free edge.
       float rise=clamp((p.y-2.428)/2.037,0.,1.);
-      float u=clamp((abs(p.x)-4.945-.087*rise*rise)*1.54,0.,1.);
+      float u=clamp((abs(p.x)-${(4.945+WIDEN).toFixed(3)}-.087*rise*rise)*1.54,0.,1.);
       float phase=p.y*2.7+sign(p.x)*1.81-flagClock*3.18;
       float breeze=.028+.015*clamp(wind,0.,2.);
       float wave=sin(phase)+.27*sin(2.13*phase+1.4);

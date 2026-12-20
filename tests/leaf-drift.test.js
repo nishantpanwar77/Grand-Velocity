@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Scene,Triangle,Vector3} from 'three'
-import {ranges,tunnels,towns,bridges,roadPoint} from '../src/route.js'
+import {ranges,tunnels,towns,bridges,roadPoint,DECK} from '../src/route.js'
 import {roadData} from '../src/road.js'
 import {drainAt,studAt} from '../src/road-detail.js'
 import {Leaves} from '../src/leaves.js'
@@ -69,6 +69,8 @@ test('Four original blade masks retain distinct profiles, veins and wax pores',(
 
 test('Settled blades follow the indexed road triangles within millimetres on both sides',()=>{
   const {position,index}=roadData(5200).find(item=>item.name==='road').packet
+  // Six indices per quad across the four-lane asphalt survey.
+  const row=6*(2*DECK.length-2)
   const p=new Vector3(),nearest=new Vector3(),normal=new Vector3(),tri=new Triangle()
   const cell=litterPool(),rng=new LeafStream()
   let right=0,left=0
@@ -77,11 +79,11 @@ test('Settled blades follow the indexed road triangles within millimetres on bot
     for(let i=0;i<cell.count;i++){
       const q=cell.items[i]
       if(q.d<5200||q.d>=5280)continue
-      const start=Math.floor((q.d-5200)/2)*36
+      const start=Math.floor((q.d-5200)/2)*row
       p.setFromMatrixPosition(q.matrix)
       normal.setFromMatrixColumn(q.matrix,1).normalize()
       let gap=Infinity
-      for(let j=start;j<start+36;j+=3){
+      for(let j=start;j<start+row;j+=3){
         tri.a.fromArray(position,3*index[j])
         tri.b.fromArray(position,3*index[j+1])
         tri.c.fromArray(position,3*index[j+2])

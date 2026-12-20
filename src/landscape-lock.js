@@ -54,7 +54,8 @@ export function installLandscape(onPortrait){
   apply()
   // Fullscreen and orientation lock need a user gesture: take the first touch
   if(coarse.matches){
-    const first=()=>{removeEventListener('pointerdown',first,true);lockLandscape()}
+    // A first tap on the fullscreen button is left to the button itself.
+    const first=e=>{removeEventListener('pointerdown',first,true);if(!e.target?.closest?.('[data-do="full"]'))lockLandscape()}
     addEventListener('pointerdown',first,true)
   }
   return ()=>portrait.matches

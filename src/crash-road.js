@@ -1,10 +1,9 @@
 import {Vector3} from 'three'
-import {bank,bridges,clamp,curve,grade,heading,ranges,roadPoint,smooth,terrainHeight,tunnels} from './route.js'
+import {bank,bridges,clamp,curve,grade,heading,ranges,roadPoint,smooth,terrainHeight,tunnels,layout,CROWN} from './route.js'
 import {railKind} from './rails.js'
 
 const {abs,cos,sin,sqrt,min,max,sign,round}=Math
 const center=new Vector3()
-const crown=.00117
 // Metres from the same surveys as art/tunnels.py and art/bridges.py.
 const vaultRises=[4.68,4.93,4.45,4.99,4.76,4.91,4.87,4.59,4.79,4.51]
 const decks=[7.94,6.59,6.74,7.59,6.85,6.63,6.39,6.87,8.34,6.76,7.83]
@@ -32,12 +31,14 @@ export class Ground {
       if(abs(error)<.00015||i===2)break
       d+=error/k
     }
-    const tilt=bank(d),y=center.y+tilt*l,x=abs(l)
+    // l is in true metres. Kerbs, rails, decks and bores are surveyed in
+    // layout offsets (route.js WIDEN), so classify the fragment there.
+    const tilt=bank(d),y=center.y+tilt*l,lay=layout(l),x=abs(lay)
     this.y=pos.y-y // height above the banked datum used in the artist files
-    this.l=l;this.d=d
+    this.l=lay;this.d=d
     this.wall.set(c,0,s)
-    let top=y-crown*l*l
-    let across=tilt-2*crown*l
+    let top=y-CROWN*l*l
+    let across=tilt-2*CROWN*l
     let along=slope+l*(bank(d+.5)-bank(d-.5))
     this.road=true
     this.drop=false
@@ -77,12 +78,12 @@ export class Ground {
         }
       }else if(x>4.585){
         this.road=false
-        top=terrainHeight(d,l)
+        top=terrainHeight(d,lay)
         // Sloped rock, gravel, forest floor and snow beyond the kerb.
         // Query their gradient only for low, outboard fragments.
         if(pos.y-top<.41){
-          across=(terrainHeight(d,l+.1)-terrainHeight(d,l-.1))*5
-          along=(terrainHeight(d+.12,l)-terrainHeight(d-.12,l))/.24
+          across=(terrainHeight(d,lay+.1)-terrainHeight(d,lay-.1))*5
+          along=(terrainHeight(d+.12,lay)-terrainHeight(d-.12,lay))/.24
         }
       }
     }

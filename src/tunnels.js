@@ -5,7 +5,7 @@
 import * as T from 'three'
 import {binary} from './asset.js'
 import {materialImage} from './surface-images.js'
-import {tunnels,roadPoint,heading,grade,bank} from './route.js'
+import {tunnels,roadPoint,heading,grade,bank,lateral} from './route.js'
 import {common} from './light.js'
 import {tunnelLampColors} from './tunnels-light.js'
 
@@ -46,7 +46,9 @@ function placePalette(raw,frames,slots){
   const tilt=new Int8Array(buffer,slots*20,slots*2)
   let min=Infinity,max=-Infinity
   for(let i=0;i<slots;i++){
-    const j=i*3, l=raw[j]/1024, t=raw[j+1]/1024
+    // The bores were modelled round the two-lane road. Widen every lateral
+    // offset with route.js, so the lining, walls and lamps follow the lanes.
+    const j=i*3, l=lateral(raw[j]/1024), t=raw[j+1]/1024
     min=Math.min(min,t);max=Math.max(max,t)
     const k=Math.floor(t),f=t-k,w=1-f,b=(k+16)*8
     const a=frames[b+3]*w+frames[b+11]*f
@@ -57,7 +59,7 @@ function placePalette(raw,frames,slots){
     point[j]=frames[b]*w+frames[b+8]*f+l*(frames[b+7]*w+frames[b+15]*f)
     point[j+1]=frames[b+1]*w+frames[b+9]*f+l*roll+raw[j+2]/1024
     point[j+2]=frames[b+2]*w+frames[b+10]*f+l*(frames[b+6]*w+frames[b+14]*f)
-    datum[4*i]=raw[j]
+    datum[4*i]=Math.round(l*1024)
     datum[4*i+1]=Math.round(t*64)
     datum[4*i+2]=raw[j+2]
     datum[4*i+3]=Math.round(a*16384)
@@ -189,12 +191,18 @@ export async function loadTunnels(u,images){
   const materials=tunnels.map(([a,b],i)=>new T.ShaderMaterial({
     name:'Galleria '+a,
     uniforms:{...u,gallerie:{value:atlas},lampTint:{value:new T.Vector3(...tunnelLampColors[i])},lengthM:{value:b-a}},
-    vertexShader:vertex,fragmentShader:common+fragment,
+    vertexShader:vertex,fragmentShader:bore+common+fragment,
     side:T.DoubleSide
   }))
   return readTunnelSurvey(buffer,materials)
 }
 
+// Lamp rows and wall tests in widened metres (survey.x is widened too).
+const bore=`
+#define LAMP_ROW ${lateral(2.42).toFixed(4)}
+#define WALKWAY ${lateral(5.27).toFixed(4)}
+#define RETURN_WALL ${lateral(3.46).toFixed(4)}
+`
 const vertex=/*glsl*/`
   attribute vec4 packedNormal, finish, survey;
   attribute vec2 rake, metres;
@@ -279,7 +287,7 @@ const fragment=/*glsl*/`
     float x=abs(station.x+trip*across);
     float d=abs(mod(y,8.)-4.);
     float w=.074+blur*min(31.,abs(trip));
-    vec2 hit=max(vec2(0.),vec2(abs(x-2.42),d)-vec2(.132,1.128));
+    vec2 hit=max(vec2(0.),vec2(abs(x-LAMP_ROW),d)-vec2(.132,1.128));
     float visible=step(.01,up)*step(.0,trip)*step(.0,y)*step(y,lengthM);
     return visible*exp2(-dot(hit,hit)/(w*w))/(1.+1.41*w);
   }
@@ -295,7 +303,7 @@ const fragment=/*glsl*/`
     float x=abs(station.x+trip*across);
     float avail=step(.02,-up)*step(.0,y)*step(y,lengthM);
     avail*=1.-smoothstep(6.6,15.,abs(trip));
-    vec2 d=max(vec2(0.),vec2(abs(x-2.42)-.143,abs(mod(y,8.)-4.)-1.13));
+    vec2 d=max(vec2(0.),vec2(abs(x-LAMP_ROW)-.143,abs(mod(y,8.)-4.)-1.13));
     d.y*=max(.119,-up);
     float radius=.119+.0028*min(dist,45.);
     float q=dot(d,d)/(radius*radius);
@@ -355,7 +363,7 @@ const fragment=/*glsl*/`
       float runoff=smoothstep(.517,.864,grime.y+.128*(m.b-.5));
       float reliefM=.008;
       float tone=1.+1.51*(m.x-.5)+.13*grain+.107*(grime.g-.5);
-      if(!exterior&&abs(station.x)>5.27&&z<3.36){
+      if(!exterior&&abs(station.x)>WALKWAY&&z<3.36){
         // Salt bloom, oil film and rain tracks under the electrical tray.
         // Small variations stay in survey metres as the tunnel turns.
         float rim=exp2(-sq(z-2.65)*14.);
@@ -440,7 +448,7 @@ const fragment=/*glsl*/`
     vec3 glow=vec3(0.);
     if(!exterior){
       float dt=mod(t-4.,8.);
-      float offset=sign(station.x)*2.42-station.x;
+      float offset=sign(station.x)*LAMP_ROW-station.x;
       vec3 side=vec3(basis.x,basis.w,basis.y)*offset;
       side.y+=6.28-z;
       float direct=opal(n,side,-dt)+opal(n,side,8.-dt);
@@ -460,7 +468,7 @@ const fragment=/*glsl*/`
       float bay=clamp(floor(t*count/lengthM),0.,count-1.);
       float target=8.*floor((bay+.5)*lengthM/count/8.+.5)-8.*sign(station.x);
       float area=exp2(-.46*sq(t-target)-.777*sq(z-2.238));
-      if(abs(station.x)>3.46)glow+=area*(station.x>0.?emerald:orange)*.243;
+      if(abs(station.x)>RETURN_WALL)glow+=area*(station.x>0.?emerald:orange)*.243;
       if(gloss>.1){
         float trace=lensTrace(r,.071-.037*metal);
         emission+=lampTint*gloss*trace*(.653+.621*grazing)*shelter;

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {blend,forests,towns,tunnels,bridges,ranges,roadPoint,TAU,smooth,clamp} from './route.js'
+import {blend,forests,towns,tunnels,bridges,ranges,lanePoint,lateral as widen,CROWN,DECK,EDGE_LINE,LANE_LINE,TAU,smooth,clamp,layout} from './route.js'
 import {bladeWidths} from './leaf-blade.js'
 import {drainAt,studAt} from './road-detail.js'
 
@@ -57,18 +57,20 @@ export function fillAir(cell,i,rng){
   }
 }
 
-const lanes=[-4.585,-3.96,-2.36,0,2.36,3.96,4.585]
+// The asphalt survey of road.js, in true metres. Leaves keep layout offsets.
+const lanes=[...DECK.slice(1).reverse().map(x=>-x),...DECK]
 const sizeBySpecies=[1.14,1.086,.976,1.14]
 const origin=new T.Vector3(),lateral=new T.Vector3(),forward=new T.Vector3(),up=new T.Vector3()
-function vertex(result,d,l){return roadPoint(d,l,-.00117*l*l,result)}
+function vertex(result,d,x){return lanePoint(d,x,-CROWN*x*x,result)}
 
 // Match the 2 m strips, diagonal and crown in road.js exactly. Following
 // the smooth path instead puts the tips above or below the actual asphalt.
 export function restPose(q){
+  const x=widen(q.l)
   let j=0
-  while(j<lanes.length-2&&q.l>lanes[j+1])j++
+  while(j<lanes.length-2&&x>lanes[j+1])j++
   const a=lanes[j],b=lanes[j+1],d=2*floor(q.d*.5)
-  const u=(q.l-a)/(b-a),v=(q.d-d)*.5
+  const u=(x-a)/(b-a),v=(q.d-d)*.5
   if(u+v<=1){
     vertex(origin,d,a)
     vertex(lateral,d,b).sub(origin)
@@ -93,9 +95,10 @@ export function restPose(q){
     e[i+12]=origin.getComponent(i)+n*(.0017+.0014*q.energy)
   }
 }
+// Off the centre, lane and edge lines, or on the shoulder beyond the edge.
 function clearPaint(l){
-  const x=abs(l)
-  return x>=.28&&x<3.765||x>=4.105&&x<=4.409
+  const x=abs(widen(l))
+  return x>=.49&&x<LANE_LINE-.17||x>=LANE_LINE+.17&&x<EDGE_LINE-.31||x>=EDGE_LINE+.168&&x<=EDGE_LINE+.472
 }
 function hardware(d,l){
   if(abs(l)<4)return false
@@ -158,7 +161,8 @@ export function fillLitter(cell,i,rng){
 // Timing uses when the front skirt crossed its station, never frame count.
 export function lift(q,s,prevD,prevL,prevTime,strength){
   const t=(q.d-2.18-prevD)/(s.d-prevD)
-  const x=q.l-(prevL+(s.l-prevL)*t)
+  // Leaves lie in layout offsets; the car drives in true metres.
+  const x=q.l-layout(prevL+(s.l-prevL)*t)
   const force=strength*(1-smooth(.71,3.03,abs(x)))
   if(force<.09||q.release>=force*.695)return
   const speed=sqrt(force)

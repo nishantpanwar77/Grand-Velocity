@@ -1,4 +1,4 @@
-import {clamp,smooth} from './route.js'
+import {clamp,smooth,WIDEN} from './route.js'
 
 // A small mass balance per side of the car. Four tyre contact patches feed
 // grit and road mist into their own wheel wakes. Rain washes the exposed
@@ -40,7 +40,7 @@ export function stepCoat(s,dt){
     const shoulder=.513*f.shoulder+.487*a.shoulder
     const dirtyWater=.57*a.film+.43*f.film
     const residue=dust*(.0072+.019*dirtyWater)+roll*shoulder*(.169+.28*damp)
-    const scrape=abs(s.l)>2.6&&i===(s.l<0?0:1)?(s.scrape||0)*.05:0
+    const scrape=abs(s.l)>2.6+WIDEN&&i===(s.l<0?0:1)?(s.scrape||0)*.05:0
     const track=i?'right':'left',grain=i?'gritRight':'gritLeft'
     p[track]=reservoir(p[track],residue+scrape,wash+abrasion,dt)
     p[grain]=reservoir(p[grain],residue*.319+scrape*.64,.268*wash+abrasion*.61,dt)

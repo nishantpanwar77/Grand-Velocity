@@ -2,7 +2,7 @@
 // share one arc-length table. Nothing gets regenerated as the driver moves.
 import * as T from 'three'
 import {binary} from './asset.js'
-import {roadPoint} from './route.js'
+import {roadPoint,stationOf,stationNear,groundChange} from './route.js'
 import {common} from './light.js'
 
 function unpack(buffer) {
@@ -143,6 +143,22 @@ function detail(part,distance,near,medium){
   geometry.drawRange.count=distance<near?block.full:distance<medium?block.medium:block.far
 }
 
+function settle(geometry,matrix){
+  const pos=geometry.attributes.position,v=new T.Vector3()
+  let seed=NaN
+  for(let i=0;i<pos.count;i++){
+    v.fromBufferAttribute(pos,i).applyMatrix4(matrix)
+    // Neighbouring vertices share a station; search afresh after a jump.
+    const near=Number.isFinite(seed)?stationNear(v.x,v.z,seed):NaN
+    seed=Math.abs(near-seed)<30?near:stationOf(v.x,v.z,15800,18600,8)
+    const {before,after}=groundChange(v.x,v.z,seed)
+    // Only footings follow: nothing 6 m above the original ground moves.
+    const w=1-Math.min(1,Math.max(0,(v.y-before)/6))
+    pos.setY(i,pos.getY(i)+(after-before)*w)
+  }
+  pos.needsUpdate=true
+  geometry.computeBoundingSphere()
+}
 export function readFunivia(buffer,u={}){
   const {parts,survey}=unpack(buffer)
   const run=motion(survey)
@@ -163,6 +179,10 @@ export function readFunivia(buffer,u={}){
     vertexShader:ropeVertex,fragmentShader:common+ropeSurface
   })
   const pylon=parts.pylons,summit=parts.summit,valley=parts.valley
+  // The line keeps its survey (it crosses the curving road several times and
+  // every pylon stands clear of the widened rails). The ground under it moved
+  // with the four lanes, so refit the bottom few metres of each support.
+  for(const part of [pylon,summit,valley])settle(part.geometry,root.matrix)
   for(const part of [pylon,summit,valley,parts.rope]){
     const thread=part===parts.rope
     const m=part.mesh=new T.Mesh(part.geometry,thread?cable:solid)

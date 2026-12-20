@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import {Glance} from '../src/glance.js'
-import {roadPoint,heading,grade,bank,LENGTH} from '../src/route.js'
+import {lanePoint,heading,grade,bank,LENGTH,WIDEN} from '../src/route.js'
 
 test('Momentary looks smooth into the car, snap to rear and return from every view',()=>{
   const glance=new Glance()
@@ -34,8 +34,8 @@ test('Side and rear camera positions respect both guardrails and stay below the 
   const look=new Glance(),p=new T.Vector3(),to=new T.Vector3()
   let high=0,minRange=Infinity,minAim=1
   for(let d=0;d<LENGTH;d+=29.54){
-    for(const l of [-3.685,1.38,3.695]){
-      const center=roadPoint(d,l,.009)
+    for(const l of [-3.685-WIDEN,1.38,3.695+WIDEN]){
+      const center=lanePoint(d,l,.009)
       const s={d,l,vel:57,camYaw:.11*Math.cos(d*.068),pitch:.03,camRoll:-.031}
       for(const control of [{look:1},{look:-1},{back:true},{back:true,look:-.69},{back:true,look:.743}]){
         look.update(control,.016,false,true)
@@ -50,7 +50,7 @@ test('Side and rear camera positions respect both guardrails and stay below the 
           const a=heading(d),side=Math.cos(a)*offset.x+Math.sin(a)*offset.z
           const forward=Math.sin(a)*offset.x-Math.cos(a)*offset.z
           high=Math.max(high,offset.y-grade(d)*forward-bank(d)*side)
-          assert(Math.abs(l+side)<4.03)
+          assert(Math.abs(l+side)<4.03+WIDEN)
           assert(Number.isFinite(v.fov)&&v.fov<90)
           assert(Math.abs(f.length()-1)<1e-8)
         }

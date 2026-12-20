@@ -2,7 +2,7 @@
 // Every socket is taken from the road worker's existing tree placements.
 // At run time the feet follow the actual soil lattice beneath each vertex.
 import * as T from 'three'
-import {CHUNK,LENGTH,TAU,heading,random,roadPoint,bridges,tunnels,ranges} from './route.js'
+import {CHUNK,LENGTH,TAU,heading,random,roadPoint,bridges,tunnels,ranges,layout} from './route.js'
 import {STRIDE} from './scatter.js'
 import {signPocket} from './sign-sites.js'
 import {soilGLSL} from './soil-view.js'
@@ -112,7 +112,8 @@ function sockets(index,packet){
     }
     if(d< -62||d>LENGTH||ranges(d,bridges,28)||ranges(d,tunnels,24))continue
     roadPoint(d,0,0,v)
-    const a=heading(d),l=(p.x-v.x)*cos(a)+(p.z-v.z)*sin(a)
+    // roadPoint(d,0) is the centre line, so this is true metres: return to layout.
+    const a=heading(d),l=layout((p.x-v.x)*cos(a)+(p.z-v.z)*sin(a))
     // Keep inside the 32 m lateral coverage of the ground sampler.
     if(abs(l)<5.96||abs(l)>28.8||p.y<1)continue
     const id=proxy?floor(packet[j+7]*.25):kind

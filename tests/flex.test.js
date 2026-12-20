@@ -6,7 +6,7 @@ import {Motor,lineup,vehicleData} from '../src/motor.js'
 import {setup} from '../src/chassis.js'
 import {PanelDamage} from '../src/damage.js'
 import {resetRide,sampleRide} from '../src/ride.js'
-import {roadPoint,heading,grade,bank} from '../src/route.js'
+import {roadPoint,heading,grade,bank,lanePoint,CROWN,DECK} from '../src/route.js'
 import {attachFlex} from '../src/flex.js'
 
 // Use the original STR1 tyre sections and the actual uniform plumbing.
@@ -298,10 +298,10 @@ test('A bent upright changes contact immediately, preserves triangle winding and
 // Independently reconstruct the specific two-metre road.js triangle
 // under one sampled corner. Avoid loading the rest of the environment.
 function deck({d,l}){
-  const cuts=[-4.585,-3.96,-2.36,0,2.36,3.96,4.585]
+  const cuts=[...DECK.slice(1).reverse().map(x=>-x),...DECK]
   const j=cuts.findIndex(x=>x>=l),a=cuts[j-1],b=cuts[j]
   const s=Math.floor(d*.5)*2,u=(l-a)/(b-a),v=(d-s)*.5
-  const vertex=(z,x)=>roadPoint(z,x,-.00117*x*x)
+  const vertex=(z,x)=>lanePoint(z,x,-CROWN*x*x)
   const B=vertex(s,b),D=vertex(s+2,a)
   return u+v<=1?vertex(s,a).multiplyScalar(1-u-v).addScaledVector(B,u).addScaledVector(D,v)
     :vertex(s+2,b).multiplyScalar(u+v-1).addScaledVector(B,1-v).addScaledVector(D,1-u)
@@ -316,7 +316,7 @@ test('Four loaded contacts follow road crown and grade and discard stale samples
       const s={carId:data.id,d,l,wetness:1,rain:0,lamps:0,vel:31,sideVel:0,ay:5.8,brake:0}
       resetRide(s)
       const ride=sampleRide(s,cfg,1/120,s.vel,1,0,cfg.front,9.81)
-      roadPoint(d,l,-.00117*l*l+.009,car.position)
+      lanePoint(d,l,-CROWN*l*l+.009,car.position)
       car.rotation.set(Math.atan(grade(d)),-heading(d),Math.atan(bank(d)),'YXZ')
       car.pose(1,.126,.024,.021,-.005,0,0,0,1.08,ride)
       car.updateMatrixWorld()

@@ -8,7 +8,8 @@ import {roadPoint,bridges,tunnels,towns,ranges,curve,random} from './route.js'
 export const alpineSurface=/*glsl*/`
 float highPass(vec3 p){
   float latitude=smoothstep(14460.,15740.,-p.z)*(1.-smoothstep(17450.,18890.,-p.z));
-  return latitude*smoothstep(291.,362.,p.y);
+  // Colline Verdi's hilltops stay green.
+  return latitude*smoothstep(291.,362.,p.y)*(1.-hills);
 }
 // Drift on the metre scale, then let granular melt expose the stone along
 // the snow line. The final noise channel comes from each host's existing

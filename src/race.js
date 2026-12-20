@@ -2,7 +2,9 @@ import {climate} from './climate.js'
 import {damp,resetChassis,setRatio,stepChassis,suspension} from './chassis.js'
 import {barrierContact,vehicleContact} from './contact.js'
 import {lineup,paint} from './motor.js'
-import {LENGTH,clamp,curve,smooth} from './route.js'
+import {LENGTH,clamp,curve,smooth,WIDEN} from './route.js'
+// Furthest lane centre a racer will use (true metres from the centre line).
+const REACH=2.87+.8*WIDEN
 
 const {abs,cos,sin,max,min,sign,sqrt}=Math
 export const difficultyNames=['Club','Pro']
@@ -172,11 +174,12 @@ function plan(s,t){
   // On open road move from the outside entry towards the apex. When
   // someone is alongside, hold a predictable line and leave a car width.
   const apex=curve(t.d+9)*144-curve(t.d+69)*78
-  const line=clamp(apex,-1,1)*1.39+.29*side
+  // The racing line uses the full four-lane width, outside to apex.
+  const line=clamp(apex,-1,1)*(1.39+.8*WIDEN)+.29*side
   const paired=close||t.d<72||t.time<t.commit
   let lane=paired?1.87*side:line
   if(!paired&&abs(t.l)>.83)side=sign(t.l)
-  let low=-2.87,high=2.87
+  let low=-REACH,high=REACH
   for(const row of race.order){
     const b=row.car||s
     if(b===t||b.finished)continue
@@ -200,7 +203,7 @@ function plan(s,t){
   // vehicle. Neither driver should steer back into it to make room for
   // the car passing on its far side.
   if(low<=high)lane=clamp(lane,low,high)
-  lane=clamp(lane,-2.87,2.87)
+  lane=clamp(lane,-REACH,REACH)
   for(const row of race.order){
     const b=row.car||s
     if(b===t||b.finished)continue

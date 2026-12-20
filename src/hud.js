@@ -55,6 +55,7 @@ export class HUD{
           <button class="tapCamera" data-hold="back" aria-label="Hold for rear view">`+icon('rear',18)+`</button>
           <button class="tapCamera" data-do="camera" aria-label="Change camera">`+icon('view',18)+`</button>
           <button data-do="sound" id="sound" aria-label="Toggle audio" title="Toggle audio · M"></button>
+          <button class="tapFull" data-do="full" id="full" aria-label="Fullscreen" aria-pressed="false" title="Fullscreen · F" hidden>`+icon('expand',18)+`</button>
           <i></i>
           <button data-do="pause" aria-label="Pause" title="Pause · Escape">`+icon('pause',18)+`</button>
         </div>
@@ -103,12 +104,25 @@ export class HUD{
     this.dialVisible=!cabin
     this.root.querySelector('.instruments').hidden=cabin
   }
+  // The touch quick bar's fullscreen switch. Hidden where the browser has
+  // no page fullscreen (iPhone Safari): the rotate prompt covers that case.
+  fullscreen(){
+    const b=$('full')
+    if(!b)return
+    const on=!!(document.fullscreenElement||document.webkitFullscreenElement)
+    b.hidden=!(document.fullscreenEnabled||document.webkitFullscreenEnabled)
+    if(b.getAttribute('aria-pressed')===String(on))return
+    b.innerHTML=icon(on?'shrink':'expand',18)
+    b.setAttribute('aria-pressed',String(on))
+    b.setAttribute('aria-label',on?'Exit fullscreen':'Fullscreen')
+  }
   updatePrefs(p){
     $('sound').innerHTML=icon(p.muted?'muted':'volume',20)
     $('sound').setAttribute('aria-pressed',String(!p.muted))
     $('units').textContent=p.imperial?'mph':'km/h'
     $('fps').hidden=!p.fps
     $('paddles').hidden=!p.gearbox
+    this.fullscreen()
     setTouch(this.root,p)
     this.imperial=p.imperial
     this.compact=p.layout===1

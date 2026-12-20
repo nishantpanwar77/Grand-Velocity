@@ -23,10 +23,13 @@ export function pixelBudget(index,adaptive,parked,dynamic=index===0){
   const driving=dynamic&&!parked
   const scale=driving?Math.min(ceiling,adaptive):ceiling
   let mirrorScale=view.mirror||(scale>.93?.463:.354)
-  if(parked&&index!==1)mirrorScale=Math.max(mirrorScale,.712)
+  // A drive keeps exactly the parked budget until adaptive resolution
+  // actually lowers the scale below the chosen preset.
+  const lowered=driving&&scale<ceiling
+  if(!lowered&&index!==1)mirrorScale=Math.max(mirrorScale,.712)
   // A wet road only samples the low frequencies of the reflection.
-  // Scale this pass separately while protecting the finest preset at rest.
-  if(driving&&scale<1)mirrorScale=Math.min(mirrorScale,.219+scale*.363)
+  // Scale this pass separately once the frame budget has been lowered.
+  if(lowered&&scale<1)mirrorScale=Math.min(mirrorScale,.219+scale*.363)
   return {view,scale,mirrorScale,driving}
 }
 
@@ -50,7 +53,8 @@ export function screenScale(width,height,dpr,scale,maxPixels){
 export function effectPlan(view,scale,adaptive,exportPixels=0){
   const driven=adaptive&&!exportPixels
   const air=view.air||scale
-  const detail=driven?Math.min(air,.545+scale*.471):air
+  // Detail follows the pixel budget only once it falls below the preset.
+  const detail=driven&&scale<(view.scale||1)?Math.min(air,.545+scale*.471):air
   const atlas=driven&&scale<.88?Math.min(view.shadow,scale<.673?2560:3072):view.shadow
   const paint=driven&&scale<.896?Math.min(view.probe,scale<.673?224:288):view.probe
   return {detail,atlas,paint}

@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {binary} from './asset.js'
 import {materialImage} from './surface-images.js'
-import {bridges,roadPoint} from './route.js'
+import {bridges,roadPoint,stationNear,widenWorld} from './route.js'
 import {common} from './light.js'
 
 const bridgeVertex=/*glsl*/`
@@ -250,6 +250,16 @@ function unpackIndices(deltas){
   for(let i=0,k=0;i<indices.length;i++)indices[i]=k=(k+deltas[i])&65535
   return indices
 }
+// The survey was baked beside the two-lane road. Stretch the deck and
+// parapets across the four lanes and slide the piers out with the ground.
+const spot=[0,0,0]
+function widenSpan(position,center,row){
+  for(let i=0;i<position.length;i+=3){
+    spot[0]=position[i]+center.x;spot[1]=position[i+1]+center.y;spot[2]=position[i+2]+center.z
+    widenWorld(spot,0,stationNear(spot[0],spot[2],row.arcAt(spot[2])))
+    position[i]=spot[0]-center.x;position[i+1]=spot[1]-center.y;position[i+2]=spot[2]-center.z
+  }
+}
 export function readSurvey(buffer,material){
   const root=new T.Group()
   root.name='I ponti'
@@ -276,8 +286,6 @@ export function readSurvey(buffer,material){
     const geo=new T.BufferGeometry()
     const min=new T.Vector3().fromArray(new Float32Array(buffer,offset+20,3))
     const max=new T.Vector3().fromArray(new Float32Array(buffer,offset+32,3))
-    geo.boundingBox=new T.Box3(min,max)
-    geo.boundingSphere=geo.boundingBox.getBoundingSphere(new T.Sphere())
     const n=view.getUint32(offset+44,true),full=view.getUint32(offset+48,true),slots=view.getUint32(offset+52,true)
     const low=view.getUint16(offset+56,true),medium=view.getUint16(offset+58,true)
     offset+=60
@@ -290,7 +298,11 @@ export function readSurvey(buffer,material){
     const index=unpackIndices(new Uint16Array(buffer,offset,full));offset+=full*2
     if((n+full)&1)offset+=2
     geo.setIndex(new T.BufferAttribute(index,1))
-    geo.setAttribute('position',new T.BufferAttribute(unpackPositions(packed,slots,ids),3))
+    const position=unpackPositions(packed,slots,ids)
+    widenSpan(position,center,row)
+    geo.setAttribute('position',new T.BufferAttribute(position,3))
+    geo.computeBoundingBox()
+    geo.computeBoundingSphere()
     geo.setAttribute('packedNormal',new T.BufferAttribute(normal,4))
     geo.setAttribute('finish',new T.BufferAttribute(colour,4,true))
     const mesh=new T.Mesh(geo,material)

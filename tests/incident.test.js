@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {PerspectiveCamera,Vector3} from 'three'
 import {Drive,TICK} from '../src/drive.js'
-import {roadPoint,ranges,tunnels,LENGTH} from '../src/route.js'
+import {lanePoint,ranges,tunnels,LENGTH,WIDEN} from '../src/route.js'
 import {impactRate,timeToRepair,captureImpact,impactView,wreckDuration} from '../src/incident.js'
 import {orbitCamera,OrbitGesture} from '../src/orbit.js'
 
@@ -55,8 +55,8 @@ test('Heavy impact orbit and high photographic angles stay inside road and vault
   let high=0,minRange=Infinity
   const stations=[...tunnels.flatMap(([a,b])=>[a-1,a+7,(a+b)*.5,b-3,b+1])]
   for(let d=0;d<=LENGTH;d+=127.67)stations.push(d)
-  for(const d of stations)for(const l of [-3.61,-.87,1.28,3.686])for(const side of [-1,1])for(const end of [-2.25,0,2.25]){
-    const center=roadPoint(d,l,.009)
+  for(const d of stations)for(const l of [-3.61-WIDEN,-.87,1.28,3.686+WIDEN])for(const side of [-1,1])for(const end of [-2.25,0,2.25]){
+    const center=lanePoint(d,l,.009)
     const s={d,l,wrecked:true,racing:false,yaw:side*.39}
     s.incident=captureImpact(s,{point:[side*.913,.534,end],critical:true},true)
     const orbits=[{pitch:1.42,radius:7.78,shift:.193,height:.66,fov:37,garage:true,azimuth:.759}]
@@ -66,12 +66,12 @@ test('Heavy impact orbit and high photographic angles stay inside road and vault
     for(const o of orbits){
       if(cam.view?.enabled)cam.clearViewOffset()
       const a=o.azimuth*(o.garage&&l<0?-1:1)
-      const arc=Math.min(o.radius*Math.cos(o.pitch),(4.023+l*Math.sign(Math.sin(a)))/Math.max(.001,Math.abs(Math.sin(a))))
+      const arc=Math.min(o.radius*Math.cos(o.pitch),(4.023+WIDEN+l*Math.sign(Math.sin(a)))/Math.max(.001,Math.abs(Math.sin(a))))
       const distance=d-arc*Math.cos(a),lateral=l-arc*Math.sin(a)
       s.nearby=[{active:true,d:distance+.02,l:lateral-.02}]
       orbitCamera(cam,s,center,o);cam.updateProjectionMatrix();cam.updateMatrixWorld()
-      const offset=cam.position.clone().sub(roadPoint(distance,lateral))
-      assert(Math.abs(lateral)<=4.024)
+      const offset=cam.position.clone().sub(lanePoint(distance,lateral))
+      assert(Math.abs(lateral)<=4.024+WIDEN)
       assert(Math.abs(offset.x)<1e-6&&Math.abs(offset.z)<1e-6)
       assert(offset.y>=2.28)
       if(ranges(distance,tunnels,14))high=Math.max(high,offset.y)

@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises'
 import * as T from 'three'
 import {loadSottobosco} from '../src/sottobosco.js'
 import {crowns,tips} from '../src/underplant.js'
-import {CHUNK,roadPoint,heading,grade,creekHead} from '../src/route.js'
+import {CHUNK,roadPoint,heading,grade,creekHead,layout} from '../src/route.js'
 import {cascadeClearing} from '../src/falls-site.js'
 import {scatter,STRIDE} from '../src/scatter.js'
 
@@ -191,7 +191,8 @@ test('Fern and willowherb colonies follow the opposite waterline and leave the w
           station+=(x-base.x)*Math.sin(a)-(z-base.z)*Math.cos(a)
         }
         roadPoint(station,0,0,base)
-        const lateral=(x-base.x)*Math.cos(heading(station))+(z-base.z)*Math.sin(heading(station))
+        // Back to layout offsets, which the clearing and waterline use.
+        const lateral=layout((x-base.x)*Math.cos(heading(station))+(z-base.z)*Math.sin(heading(station)))
         assert(!cascadeClearing(station,lateral))
         if(lateral<7.7||station<d||station>d+14||id===1)continue
         const rise=y-creekHead(station)

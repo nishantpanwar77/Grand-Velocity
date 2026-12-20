@@ -112,6 +112,9 @@ export class TouchDeck{
       else if(c.type==='left')left=1
       else if(c.type==='right')right=1
       else if(c.type in v)v[c.type]=Math.max(v[c.type],c.level)
+      // Like ↑ on a keyboard, NOS also opens the throttle: it shares the
+      // thumb with the accelerator, and nitrous only fires under power.
+      if(c.type==='nitro')v.throttle=Math.max(v.throttle,1)
     }
     v.turn+=right-left
   }

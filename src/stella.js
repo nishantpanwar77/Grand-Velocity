@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {binary} from './asset.js'
 import {materialImage} from './surface-images.js'
-import {heading,roadPoint} from './route.js'
+import {heading,roadPoint,lateral} from './route.js'
 import {common} from './light.js'
 
 const FINISH=24000
@@ -11,12 +11,20 @@ const ROTATION_RATE=2*Math.PI/10.8
 
 // STL1 batches retain their positions in the local finish tangent frame.
 // Swapping the two vertical axes and negating Y keeps the original winding.
+// The belvedere was built round the two-lane finish straight (local -z runs
+// down the road). Widen it with the road up to where the paving takes over,
+// 70-84 m past the line; the plaza beyond keeps its own plan.
+function widenSite(x,z){
+  const w=Math.min(1,Math.max(0,(z+84)/14))
+  return x+w*(lateral(x)-x)
+}
 function decodeSite(buffer){
   const words=new DataView(buffer),decode=new TextDecoder()
   const bytes=new Uint8Array(buffer),normal=new Int8Array(buffer),shorts=new Int16Array(buffer)
   if(decode.decode(bytes.subarray(0,4))!=='STL1')throw new Error('Unsupported Punta Stella mesh')
   const count=words.getUint32(4,true)
   const pivot=new T.Vector3(words.getFloat32(8,true),words.getFloat32(16,true),-words.getFloat32(12,true))
+  pivot.x=widenSite(pivot.x,pivot.z)
   const batches=[]
   let pos=20
   for(let batch=0;batch<count;batch++){
@@ -31,8 +39,12 @@ function decodeSite(buffer){
       uv[i*2]=shorts[o+3];uv[i*2+1]=shorts[o+4]
       tint[i*4]=bytes[pos+14];tint[i*4+1]=bytes[pos+15];tint[i*4+2]=bytes[pos+16];tint[i*4+3]=bytes[pos+13]
     }
+    // The baked paving shade and lantern rings stay keyed to the original plan.
+    const origin=points.slice()
+    for(let i=0;i<n;i++)points[i*3]=widenSite(points[i*3],points[i*3+2])
     const geometry=new T.BufferGeometry()
     geometry.setAttribute('position',new T.BufferAttribute(points,3))
+    geometry.setAttribute('origin',new T.BufferAttribute(origin,3))
     geometry.setAttribute('normal',new T.BufferAttribute(norms,3,true))
     geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
     geometry.setAttribute('pigment',new T.BufferAttribute(tint,4))
@@ -58,6 +70,7 @@ function finishMaterial(u,atlas,paving,foliage=false){
     side:T.DoubleSide,
     vertexShader:`
       attribute vec4 pigment;
+      attribute vec3 origin;
       varying vec3 P,N,tint,site;
       varying vec2 repeatUV;
       flat varying float tile;
@@ -78,7 +91,7 @@ function finishMaterial(u,atlas,paving,foliage=false){
         p.z+=repeatUV.y*(.031+.036*wind)*(sin(phase)+.253*cos(phase*3.1));
         p.x+=repeatUV.y*(.021+.025*wind)*cos(phase*.75);
         #endif
-        site=p;
+        site=origin+(p-position);
         N=mat3(modelMatrix)*normal;
         P=(modelMatrix*vec4(p,1.)).xyz;
         gl_Position=projectionMatrix*(modelViewMatrix*vec4(p,1.));

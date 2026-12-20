@@ -5,6 +5,7 @@ import {RoadPair,readFrame} from '../src/road-pair.js'
 import {restorePosition} from '../src/duo.js'
 import {lineup} from '../src/motor.js'
 import {arrival,newRoom,newTicket,normalizeCode,roomText,validTicket} from '../src/private-link.js'
+import {WIDEN} from '../src/route.js'
 
 const settings={paints:[6,1,3],designs:[[1,2,2],[3,0,3],[0,0,0]]}
 function player(seat,id){
@@ -130,7 +131,7 @@ test('A rail crease and shredded casing cross the link without jolting the other
     const a=player(seat,0),b=player(1-seat,2)
     a.d=100; b.d=90
     b.pair.receive(send(a,1000),1002)
-    a.vel=42;a.l=3.79;a.sideVel=14;a.yaw=.28
+    a.vel=42;a.l=3.79+WIDEN;a.sideVel=14;a.yaw=.28
     a.tick({},.055)
     const raw=send(a,1055),parsed=readFrame(raw)
     assert.ok(parsed?.scar?.deltaV>2)

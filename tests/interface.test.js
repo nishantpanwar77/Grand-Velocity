@@ -191,9 +191,10 @@ test('Settings apply and persist every draw distance and return to automatic res
     assert.equal(new Strada().prefs.quality,profiles.indexOf(view))
   }
 })
-test('Adaptive Ultra keeps the long view in motion and returns to a full sample for photos',async()=>{
+test('Ultra holds while driving; opt-in adaptive starts there and returns to a full sample for photos',async()=>{
   const a=app(),m=a.menu,g=a.game
-  assert.equal(a.prefs.dynamic,true)
+  const budget=()=>[g.view,g.scale,g.mirrorScale,g.sunCache.resolution,g.cubeTarget.width,g.adaptive]
+  assert.equal(a.prefs.adaptive,false)
   key('Escape')
   await m.act('settings')
   await m.act('set-quality',-1)
@@ -201,22 +202,41 @@ test('Adaptive Ultra keeps the long view in motion and returns to a full sample 
   assert.equal(g.view,ultra)
   assert.equal(g.scale,ultra.scale)
   assert.equal(g.adaptive,false)
+  assert.equal(g.moving,false)
+  const parked=budget()
   m.close()
   key('KeyW')
   a.frame(900);a.frame(929)
+  assert.equal(a.still,false)
+  assert.deepEqual(budget(),parked)
+  // The jittered drive keeps its temporal upscaler, or a car stopped on
+  // the road shows the subpixel offsets as a shaking picture.
+  assert.equal(g.moving,true)
+  a.action('pause')
+  await m.act('settings')
+  await m.act('set-adaptive')
+  assert.equal(a.prefs.adaptive,true)
+  m.close()
+  key('KeyW')
+  a.frame(960);a.frame(989)
   assert.equal(g.adaptive,true)
-  assert(g.scale<1&&g.scale>=a.plan.floor)
+  assert.equal(a.plan.initial,ultra.scale)
+  assert.deepEqual(budget().slice(0,5),parked.slice(0,5))
+  // Late frames, then the budget falls below the preset.
+  for(let t=1029;t<2600;t+=40)a.frame(t)
+  assert(g.scale<ultra.scale&&g.scale>=a.plan.floor)
   assert.equal(g.landscape.ahead,ultra.ahead)
   assert.equal(g.nature.view.crown,ultra.crown)
   key('KeyP')
-  a.frame(953)
+  a.frame(2653)
   assert.equal(g.adaptive,false)
+  assert.equal(g.moving,false)
   assert.equal(g.scale,ultra.scale)
   key('Escape')
   a.action('pause')
   await m.act('settings')
-  await m.act('set-dynamic')
-  assert.equal(new Strada().prefs.dynamic,false)
+  await m.act('set-adaptive')
+  assert.equal(new Strada().prefs.adaptive,false)
   assert.equal(g.scale,ultra.scale)
 })
 test('Throttle, side looks and paused state never leak across a menu change',()=>{

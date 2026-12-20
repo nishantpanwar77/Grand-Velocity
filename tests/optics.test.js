@@ -171,3 +171,33 @@ test('The photographic aperture cell shrinks to zero exactly at focus and turns 
   filter.expose(eye,body,24,false,false,true,0,{radius:.0127,focus:.5})
   assert.equal(filter.u.aperture.value.x,0)
 })
+
+test('A drive resolves its jittered samples on the fixed grid even at native size',()=>{
+  const rig=new LightRig({}),eye=new T.PerspectiveCamera(54,16/9,.222,6600)
+  const filter=new Optics({texture:{},depthTexture:{}},rig.u)
+  const body=new T.Group(),u=filter.u
+  const shifts=resolve=>{
+    filter.resize(1280,720,1,1280,720,resolve)
+    const seen=[]
+    for(let i=0;i<8;i++){
+      eye.updateProjectionMatrix();eye.updateMatrixWorld()
+      filter.expose(eye,body,30+i/60,false,false,true)
+      // The projection shift and the shader's unjitter must agree exactly.
+      if(resolve){
+        near(eye.projectionMatrix.elements[8],2*u.jitter.value.x)
+        near(eye.projectionMatrix.elements[9],2*u.jitter.value.y)
+      }
+      seen.push(u.jitter.value.x,u.jitter.value.y)
+    }
+    return seen
+  }
+  // Parked accumulation keeps the plain path and an unshifted picture.
+  assert(shifts(false).every(v=>v===0))
+  assert.equal(u.resolveGrid.value,0)
+  const moving=shifts(true)
+  assert.equal(u.resolveGrid.value,1)
+  assert(moving.some(v=>v!==0))
+  // An upscaled frame also takes the fixed grid without the drive flag.
+  filter.resize(960,540,1,1280,720)
+  assert.equal(u.resolveGrid.value,1)
+})
