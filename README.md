@@ -18,8 +18,8 @@ Grand Velocity adds the following on top:
 
 - **Four-lane roads.** All four maps have two lanes each way, with a double solid centre line, broken lane lines and solid edge lines. Traffic cruises in both lanes, and the guardrails, tunnels, bridges, finish gantries and roadside scenery moved out with the road. The code is in `src/route.js` (`WIDEN`, `lateral`, `lanePoint`), `src/surface.js` and `src/traffic.js`.
 - **Three more maps.** Mesa Seca, a desert highway with cacti, sand houses, mesas and windmills. Col Blanc, a snowy mountain road with snow-laden forest, Christmas trees, frozen lakes, castles, cabins and igloos. Colline Verdi, a winding road over rolling green hills with wooded hilltops, lakes beside the road and four glTF tree models. See [Maps](#maps) below.
-- **24 more cars,** listed under [Cars](#cars) below. These are the glTF models from `vehicles/`, served from `public/models/cars/`, and you pick them in Pause → Change car. Each one is drawn with Strada's own lighting: shadow-mapped sun, sky bounce, the reflection probe and haze. Each also drives on its own power, weight, gearing, grip and drivetrain. The details are in `src/garage.js`, `src/glb-car.js` and `src/garage-cars.js`.
-- **Recorded engine sounds.** These are V12, V10, twin-turbo V8, flat-six and supercharged V8 packs in `public/audio/engines/`. The AMG GT3 and the classic Challenger borrow the V8 pack, and the M4 and GT-R borrow the flat-six. The formula car, the Dacia 1300 and the rickshaw use Strada's synthesized engine. The code is in `src/engine-packs.js`.
+- **35 more cars,** listed under [Cars](#cars) below. These are the glTF models from `vehicles/`, served from `public/models/cars/`, and you pick them in Pause → Change car. Each one is drawn with Strada's own lighting: shadow-mapped sun, sky bounce, the reflection probe and haze. Each also drives on its own power, weight, gearing, grip and drivetrain. The details are in `src/garage.js`, `src/glb-car.js` and `src/garage-cars.js`.
+- **Recorded engine sounds.** These are V12, V10, twin-turbo V8, flat-six and supercharged V8 packs in `public/audio/engines/`. The AMG GT3 and the classic Challenger borrow the supercharged V8 pack, and the M4, GT-R and GR Supra borrow the flat-six. The Bugatti W16s use the twin-turbo V8 pack, pitched down. The two formula cars (Audi R26 and Ferrari SF-26), the Dacia 1300 and the rickshaw use Strada's synthesized engine. The code is in `src/engine-packs.js`.
 - **Drift mode.** Press **G**, or pick Settings → Handling → Drift. The rear loosens under power, stability control backs off, and slides score points. Points chain while you keep sliding, and the multiplier grows up to ×5. A chain is banked once you straighten up, and contact loses it. The code is in `src/drift.js` and `src/chassis.js`.
 - **Nitro.** Hold Shift or ↑ for a boost of extra power and top speed, with blue flames from each car's own exhaust tips. The N₂O bar above the speedometer drains as you use it and refills while you drive, faster when sliding. On a touch screen, hold the NOS button; it opens the throttle as well. The code is in `src/chassis.js`, `src/nitro-flame.js` and `src/touch.js`.
 - **Steady graphics.** The Graphics setting holds while you drive, so the picture no longer drops in quality when you accelerate. Settings → Adaptive resolution (off by default) lowers the resolution only when the frame rate falls. A stopped car no longer makes the picture shake: the anti-aliasing always resolves its jittered samples on a fixed grid while you drive (`src/optics.js`, `src/renderer.js`).
@@ -28,7 +28,7 @@ Grand Velocity adds the following on top:
 
 ## Cars
 
-Strada's own three cars, the Corsa 6S, Falco R and Strale 82, open the garage. Grand Velocity adds these 24:
+Strada's own three cars, the Corsa 6S, Falco R and Strale 82, open the garage. Grand Velocity adds these 35:
 
 | # | Make | Car | Year | Engine | Power (hp) | Top speed (km/h) | Class |
 |---:|---|---|---|---|---:|---:|---|
@@ -56,6 +56,17 @@ Strada's own three cars, the Corsa 6S, Falco R and Strale 82, open the garage. G
 | 22 | Audi F1 | R26 | 2026 | 1.6 L V6, turbo hybrid | 1,000 | 345 | Formula |
 | 23 | Dacia | 1300 | 1975 | 1.3 L inline-four, carburetted | 54 | 144 | Classic |
 | 24 | Tuk-tuk | Auto-rickshaw | 2020 | 200 cc single, tuned | 13 | 80 | Novelty |
+| 25 | Pagani | Zonda Cinque | 2009 | 7.3 L V12, naturally aspirated | 669 | 350 | Hypercar |
+| 26 | Pagani | Huayra | 2014 | 6.0 L V12, twin-turbo | 720 | 370 | Hypercar |
+| 27 | Bugatti | Chiron Super Sport 300+ | 2021 | 8.0 L W16, quad-turbo | 1,578 | 440 | Hypercar |
+| 28 | Bugatti | Bolide | 2025 | 8.0 L W16, quad-turbo, track | 1,578 | 380 | Track |
+| 29 | Ferrari | SF90 Stradale | 2020 | 4.0 L V8, twin-turbo plug-in hybrid | 986 | 340 | Hypercar |
+| 30 | W Motors | Lykan HyperSport | 2015 | 3.7 L flat-six, twin-turbo | 769 | 385 | Hypercar |
+| 31 | W Motors | Lykan HyperSport Halloween | 2015 | 3.7 L flat-six, twin-turbo, widebody | 769 | 380 | Hypercar |
+| 32 | Dodge | Viper ACR | 2016 | 8.4 L V10, naturally aspirated | 645 | 285 | Track |
+| 33 | BMW | M8 Competition Widebody | 2020 | 4.4 L V8, twin-turbo | 617 | 305 | Tuner |
+| 34 | Toyota | GR Supra ADRO Widebody | 2025 | 3.0 L inline-six, turbo | 382 | 250 | Tuner |
+| 35 | Ferrari | SF-26 | 2026 | 1.6 L V6, turbo hybrid | 1,000 | 350 | Formula |
 
 The first three share one SVJ model in different builds. The figures are the in-game tune from `src/garage-cars.js`.
 

@@ -31,6 +31,7 @@ export const OUT_DIR = new URL('../../public/models/cars/', import.meta.url);
 const P1GTR = 'McLaren_P1GTRRewardRecycled_2015', W1 = 'W1McLaren_W1_2025', GTR = 'gtrNissan_LBGTRType2_2017';
 const P911 = 'PorschePorsche_911GT3RRennsport_2023', AMG = 'amgMercedesAMG_GT3_2020';
 const ZONDA = 'Pagani_ZondaCinqueRoadsterRewardRecycled_2010', HUAYRA = 'tempestaPagani_Huayra_2014', CHIRON = 'CH1Bugatti_ChironSuperSportWRE_2020';
+const HUAYRA_INT = HUAYRA + 'InteriorA_Material1';
 const LYKAN = 'WMotors_LykanHyperSportRewardRecycled_2015', M8 = 'BMW_M8RewardRecycled_2020', ADRO = 'adroToyota_GRSupraV2TNR3_2021';
 const K = 0.006; // near-black, linear
 
@@ -215,6 +216,8 @@ export const VEHICLES = [
     paint: [HUAYRA + 'Paint_Material1'],
     rimSplit: [HUAYRA + '_Wheel1D_3D_3DWheel1D_Material1'], rim: [HUAYRA + '_Wheel1D_3D_3DWheel1D_Material1#rim'],
     split: [HUAYRA + 'LightA_Material1'], head: [HUAYRA + 'LightA_Material1#front'], tail: ['red_glass', HUAYRA + 'LightA_Material1#rear'],
+    // the interior's dash-glyph glow map (x3.7) lands on the headrests as two red dots: leave it out
+    matFix: { [HUAYRA_INT]: { emissive: [0, 0, 0], noEmissiveMap: true } },
   },
   {
     id: 'chiron-ss', src: '2021_bugatti_chiron_super_sport_300.glb', wheelbase: 2.711, forward: '+z',
@@ -234,6 +237,8 @@ export const VEHICLES = [
     id: 'sf90', src: '2020_ferrari_sf90_stradale.glb', wheelbase: 2.65, forward: '+z', eye: [0.38, 0.965, 0.04],
     paint: ['modelMAT_Carpaint_ROSSO_CORSA1'], rim: ['fer1Ferrari_SF90Stradale_2020_Wheel1A_3D_3DWheel2A_Material1'],
     split: ['modelMAT_Lights1'], head: ['modelMAT_Lights1#front'], tail: ['red_glass', 'modelMAT_Lights1#rear'],
+    // the lamp glow map is dim (peak ~0.4, meant for x10): the head lamps glow from the light atlas itself instead
+    matFix: { 'modelMAT_Lights1#front': { emissive: [0, 0, 0], noEmissiveMap: true } },
   },
   {
     id: 'lykan', src: '2015_w_motors_lykan_hypersport.glb', wheelbase: 2.63, forward: '+z', eye: [0.355, 0.98, -0.08],
@@ -244,7 +249,8 @@ export const VEHICLES = [
     id: 'lykan-halloween', src: 'w_motors_lykan_hypersport_halloween_edition.glb', wheelbase: 2.63, forward: '+z',
     identity: 'W Motors Lykan HyperSport, Halloween edition (Asphalt 8 game model), white widebody', eye: [0.38, 1.0, -0.2],
     // 'Material.009' (lamp glows) also holds two long headlight beam cards that stick 1.2 m out of the nose
-    dropBoxes: [[[-1.5, -0.5, 2.5], [1.5, 2, 4.5]]],
+    // + four crossed beam cards from the headlamps reaching 0.6 m past the nose (centroids at x ±0.56, y 0.63, z 2.42)
+    dropBoxes: [[[-1.5, -0.5, 2.5], [1.5, 2, 4.5]], [[0.5, 0.58, 2.35], [0.65, 0.69, 2.48]], [[-0.65, 0.58, 2.35], [-0.5, 0.69, 2.48]]],
     paint: ['Material.001'], rimSplit: ['Material.005'], rim: ['Material.005#rim'], tyre: ['Material.010'],
     split: ['Material.009'], head: ['Material.009#front'], tail: ['Material.009#rear'],
   },
@@ -252,6 +258,8 @@ export const VEHICLES = [
     id: 'viper-acr', src: '2016_dodge_viper_acr.glb', wheelbase: 2.51, forward: '+z', eye: [0.366, 1.0, -0.3],
     paint: ['CarPaint_AO_1'], rim: ['rims_AO'], tyre: ['tire'],
     split: ['glass_light'], head: ['glass_light#front'], tail: ['emiss', 'glass_light#rear'],
+    // the head reflectors sit in the car's general atlas: the clear lens over them glows evenly instead of its dark window texture
+    matFix: { 'glass_light#front': { noMap: true, color: [0.04, 0.04, 0.04], opacity: 0.45 } },
   },
   {
     id: 'bmw-m8', src: 'bmw_m8_competition_widebody.glb', wheelbase: 2.827, forward: '-z', eye: [0.409, 1.08, -0.35],
@@ -264,6 +272,8 @@ export const VEHICLES = [
     identity: 'Toyota GR Supra (2025) with the ADRO widebody kit, green',
     paint: [ADRO + 'PaintTNR_Material1'], rim: ['rimMI_ChangeA_Rim_20000908'], tyre: ['rims_TNRRims_142A18WaTireBlur_Material1'],
     split: [ADRO + 'LightD_Material1'], head: [ADRO + 'LightD_Material1#front'], tail: ['red_glass', ADRO + 'LightD_Material1#rear'],
+    // the interior's dash-glyph glow map (x6.8) lights the roll cage and seats red: leave it out
+    matFix: { 'SupraToyota_GRSupraV2TNR0_2021InteriorA_Material1': { emissive: [0, 0, 0], noEmissiveMap: true } },
   },
   {
     id: 'ferrari-sf26', src: '2026_ferrari_sf-26.glb', wheelbase: 3.4, forward: '+z', f1: true, livery: true, eye: [0, 0.9, 0.15],

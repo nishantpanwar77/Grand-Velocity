@@ -13,7 +13,8 @@
     "verify:shaders": "node tools/glsl.mjs",
     "test": "node --test --test-concurrency=1 tests/*.test.js",
     "dev:fresh": "vite --host 127.0.0.1 --force",
-    "engine-credits": "node tools/audio/engine-credits.mjs"
+    "engine-credits": "node tools/audio/engine-credits.mjs",
+    "deploy": "vite build --base=./ && firebase deploy"
   },
   "dependencies": {
     "qrcode-generator": "2.0.4",
