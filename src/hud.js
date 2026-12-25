@@ -24,10 +24,13 @@ const waypoint=`<svg viewBox="0 0 24 24" fill="none" class="waypoint" aria-hidde
 
 // Picture the car looking forward. Keep an individual marker even if two
 // tyres fail at once and the text has switched to a count.
-function axleDiagram(mask,ruptured){
+function axleDiagram(mask,ruptured,bike){
   let wheels=''
+  const tone=wheel=>ruptured&wheel?'#ff6246':mask&wheel?'#ffc552':'#b0bdc0'
+  if(bike)return '<svg class="axle" viewBox="0 0 22 30" aria-hidden="true"><path fill="none" stroke="#dce8e7" stroke-width="1.2" stroke-linecap="round" d="M4 11.5Q11 8.6 18 11.5M11 10V20"/>'+
+    [[.8,3],[19.2,12]].map(([y,pair])=>'<rect x="9" y="'+y+'" width="4" height="10" rx="1.6" fill="'+tone(pair)+'"/>').join('')+'</svg>'
   for(let i=0;i<4;i++){
-    const ink=ruptured&(1<<i)?'#ff6246':mask&(1<<i)?'#ffc552':'#b0bdc0'
+    const ink=tone(1<<i)
     wheels+='<rect x="'+(i%2?17.1:.9)+'" y="'+(i<2?3.5:18.5)+'" width="4" height="8" rx="1.25" fill="'+ink+'"/>'
   }
   return '<svg class="axle" viewBox="0 0 22 30" aria-hidden="true"><path fill="none" stroke="#dce8e7" stroke-width="1.2" stroke-linejoin="round" d="M7 25.5V6Q7 2 11 2T15 6V25.5Q15 28 11 28T7 25.5ZM7.3 10H15M7.3 21H15"/>'+wheels+'</svg>'
@@ -214,7 +217,7 @@ export class HUD{
       text($('gear'),s.gear<0?'R':manual?'M'+s.gear:String(s.gear))
       $('gear').classList.toggle('sequential',manual)
       $('gear').classList.toggle('shiftReady',manual&&s.rpm>s.maxRPM*.92)
-      text($('driveMode'),s.autopilot?'Cruise':s.assist)
+      text($('driveMode'),s.autopilot?'Cruise':s.bike&&s.assist==='drift'?'sport':s.assist)
       $('tcs').classList.toggle('active',s.tcs>.14)
       $('abs').classList.toggle('active',s.abs>.14)
     }
@@ -237,7 +240,7 @@ export class HUD{
       el.disabled=!repair
       if(!note){el.textContent='';el.removeAttribute('aria-label');return}
       // Only fixed HUD copy and locally computed numerical values are drawn.
-      const mark=mask?axleDiagram(mask,burst):icon(this.hot&&!repair?'brake':'car',22)
+      const mark=mask?axleDiagram(mask,burst,s.bike):icon(this.hot&&!repair?'brake':'car',22)
       const hint=touch?'Tap to repair':'Press R to repair'
       el.setAttribute('aria-label',note+(repair?'. '+hint:''))
       el.classList.toggle('severe',!!burst||s.wrecked)

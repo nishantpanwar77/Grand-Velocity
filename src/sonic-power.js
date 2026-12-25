@@ -29,7 +29,27 @@ export function powerBank(rate){
       teeth:[13,18,23,28,32],outlet:251,mount:106,
       runner:[-.193,.294,.166,-.235,.065,.247],
       ducts:[2.207,3.785,6.472],modes:[92,156,262,407,637,997,1880],
-      chamber:142,throat:557,flap:2810}
+      chamber:142,throat:557,flap:2810},
+    // Two motorcycles, with 180 degrees to a spacing of 1: an even four in
+    // line, and a V4 whose twin pulses (0, 90, 290 and 380 degrees) beat
+    // like a big twin. thump is how hard each cylinder pushes the low end
+    // that process() adds, bass its level and note its centre in Hz.
+    {name:'I4',rpm:13800,scale:1.2,level:.63,lag:0,turbo:0,
+      spacing:[1,1,1,1],gain:[1.131,.904,1.018,.947],
+      mountArm:[1.124,.413,-.987,-.55],height:.402,mix:.93,rock:.302,torque:.121,
+      teeth:[9,11,13,15,17,19],outlet:348,mount:96,
+      runner:[.083,-.069,.041,-.055],
+      ducts:[1.527,2.893,5.114],modes:[84,149,268,521,938,1562,2630],
+      soft:[1.02,-.83,.361,.25,-.138,.083,.045],open:[.061,.12,-.211,.343,.462,-.518,.301],
+      chamber:164,throat:872,flap:5400,thump:[.95,.21,.42,.11],bass:.43,note:100},
+    {name:'V4',rpm:13800,scale:1.2,level:.63,lag:0,turbo:0,
+      spacing:[.5,10/9,.5,17/9],gain:[1.052,.981,1.018,.949],
+      mountArm:[1.186,.627,-.874,-.939],height:.418,mix:.71,rock:.504,torque:.119,
+      teeth:[9,11,13,15,17,19],outlet:311,mount:88,
+      runner:[-.071,.058,.076,-.063],
+      ducts:[1.684,3.127,5.538],modes:[77,136,246,471,862,1420,2410],
+      soft:[1.08,-.87,.52,.26,-.141,.079,.041],open:[.052,.108,-.192,.351,.479,-.522,.288],
+      chamber:151,throat:794,flap:4900,bark:1.2,thump:[1.12,.89,.93,.71],bass:.44,note:92}
   ]
   function tune(y,energy){
     let dc=0
@@ -66,8 +86,8 @@ export function powerBank(rate){
     }
     // A broad low-pressure path, a short high-load bypass, and the
     // negative inlet wave reaching the airbox ahead of valve closure.
-    const soft=id===0?[.844,-.716,.253,.251,-.158,.12,.066]:[.68,-.586,.414,.243,-.137,.083,.045]
-    const open=id===2?[.239,.338,-.367,.33,.173,-.237,.139]:[.121,.236,-.314,.352,.317,-.411,.226]
+    const soft=model.soft||(id===0?[.844,-.716,.253,.251,-.158,.12,.066]:[.68,-.586,.414,.243,-.137,.083,.045])
+    const open=model.open||(id===2?[.239,.338,-.367,.33,.173,-.237,.139]:[.121,.236,-.314,.352,.317,-.411,.226])
     const plenum=id===1?[.183,.561,-.471,.383,-.39,.433,-.178]:[.122,.41,-.534,.606,-.29,.373,-.157]
     for(let k=0;k<modes.length;k++){
       const f=modes[k]/skew
@@ -111,6 +131,18 @@ export function powerBank(rate){
     m.port=[response(m,-1,id),response(m,1,id)]
     m.near=Math.round(rate*(id===1?.000093:.000136))
     m.id=id
+    // The first twelve harmonics of one engine cycle of those thumps, at
+    // the angles where the cylinders really fire.
+    if(m.bass)m.beat=Array.from({length:12},(_,h)=>{
+      let a=0,b=0,at=0
+      for(let k=0;k<m.spacing.length;k++){
+        const angle=2*Math.PI*(h+1)*at/m.spacing.length
+        a+=m.thump[k]*Math.cos(angle)
+        b+=m.thump[k]*Math.sin(angle)
+        at+=m.spacing[k]
+      }
+      return {size:Math.hypot(a,b),turn:.25-Math.atan2(b,a)/(2*Math.PI)}
+    })
   }
   return models
 }
@@ -150,6 +182,7 @@ export class PowerUnit{
     this.variation=0;this.limiter=0
     this.load=0;this.force=0;this.rise=0
     this.idle=0;this.knock=0
+    this.order=new Float64Array(12);this.glide=new Float64Array(12);this.sway=0
     this.level=Math.sqrt(rate/48000)
     const pole=hz=>1-Math.exp(-2*Math.PI*hz/rate)
     this.pAir=pole(3627);this.pEdge=pole(5925)
@@ -182,11 +215,14 @@ export class PowerUnit{
     this.blow=this.drive=this.flex=this.mass=0
     this.cloud=this.gust=this.core=this.plume=this.mix=this.surge=this.column=0
     this.heat=this.releaseLoad=0
+    this.order.fill(0);this.sway=0
     this.select(this.carId)
   }
   select(id){
     const car=this.car=this.cars[id]||this.cars[0]
     this.carId=car.id
+    // Revs that count as the limiter. A motorcycle brings its own.
+    this.top=car.rpm
     this.cyl=0
     this.next=this.cycle*car.spacing.length
     this.charge=0;this.gate=0;this.turbine=0;this.turbo=0
@@ -203,7 +239,7 @@ export class PowerUnit{
     // exhaust summation, even at steady throttle.
     const uneven=this.random()
     this.variation=.811*this.variation+.189*uneven
-    const low=1-rpm/engine.rpm
+    const low=1-rpm/this.top
     const closure=this.releaseLoad
     const scatter=(.181*low+.127+wear*.079+.139*closure)*uneven
     const delay=.678+engine.runner[k]+scatter+(.256-.23*wear)*this.variation
@@ -244,7 +280,7 @@ export class PowerUnit{
     this.cyl=(k+1)%engine.spacing.length
   }
   process(L,R,x,dx){
-    const n=L.length,dt=this.dt,w=this.sine,m=this.car,id=this.carId
+    const n=L.length,dt=this.dt,w=this.sine,m=this.car,id=this.carId,top=this.top
     const count=m.spacing.length
     let rpm=x[0],gas=x[1],torque=x[2],speed=x[3],cut=x[9],wear=x[102]
     let live=x[10],hear=x[19],front=x[34],cab=x[14],reverse=x[13],tc=x[33]
@@ -253,12 +289,12 @@ export class PowerUnit{
     const wallL=this.returnL,wallR=this.returnR
     const down=x[84],brake=x[85],gear=Math.round(x[82])
     const closing=x[83]*(1-down)
-    const flowHz=2*Math.PI*m.throat*dt*(.74+.317*rpm/m.rpm+.229*torque)
-    const runner=2*Math.PI*dt*(id===2?785:id===0?1026:1477)*(.857+.178*torque+.061*rpm/m.rpm)
+    const flowHz=2*Math.PI*m.throat*dt*(.74+.317*rpm/top+.229*torque)
+    const runner=2*Math.PI*dt*(id===2?785:id===0?1026:1477)*(.857+.178*torque+.061*rpm/top)
     const rotorHz=2*Math.PI*dt*(869+2151*this.charge+106*this.flutter)
     const gateLoss=id===2?4.13:7.03
     const casing=this.caseHz
-    const outlet=2*Math.PI*dt*m.outlet*(.896+.26*rpm/m.rpm+.093*torque)
+    const outlet=2*Math.PI*dt*m.outlet*(.896+.26*rpm/top+.093*torque)
     const distant=Math.min(1,Math.max(0,7.8125*(1-hear)-2.94*front-cab))
     const rearPosition=.836-.108*distant
     // Part throttle closes the bypass. The exhaust has to compete
@@ -271,6 +307,21 @@ export class PowerUnit{
     const shaft=gear<0?speed*5171:Math.min(6490,rpm*teeth/60)
     this.gearHz+=(shaft-this.gearHz)*Math.min(1,dt*n*84)
     const meshHz=2*Math.sin(Math.PI*this.gearHz*dt)
+    // The firing note of a motorcycle has left the bass by the middle of
+    // its rev range. Its uneven cylinders still beat at the slow orders of
+    // the crank, so follow those as well. Lean on the ones near the low
+    // note of the model and keep their sum level: as one climbs away, the
+    // next below takes over, and the weight under the scream stays.
+    const deep=m.bass||0,order=this.order,glide=this.glide,beats=m.beat
+    if(deep){
+      let sum=0
+      for(let k=0;k<order.length;k++){
+        const off=Math.log2(rpm*(k+1)/(120*m.note))
+        glide[k]=beats[k].size*Math.exp((off>0?-.8:-.6)*off*off)
+        sum+=glide[k]**2
+      }
+      for(let k=0;k<order.length;k++)glide[k]=(glide[k]/Math.sqrt(sum)-order[k])/n
+    }
     for(let i=0;i<n;i++){
       rpm+=dx[0];gas+=dx[1];torque+=dx[2];speed+=dx[3];cut+=dx[9];wear+=dx[102]
       live+=dx[10];hear+=dx[19];front+=dx[34];cab+=dx[14];reverse+=dx[13];tc+=dx[33]
@@ -281,7 +332,7 @@ export class PowerUnit{
       this.cloud+=this.pSpit*(b-this.cloud)
       this.gust+=this.pRumble*(b-this.gust)
       this.mix+=this.pChop*(a-this.mix)
-      const rev=rpm/m.rpm
+      const rev=rpm/top
       const blip=down*cut*(.421+.313*rev)
       const pedal=Math.max(blip,(gas*.327+torque*.673)*(1-cut*.933))
       this.load+=(pedal-this.load)*(pedal>this.load?this.pIn:this.pServo)
@@ -309,7 +360,7 @@ export class PowerUnit{
         let loss=0
         if(this.limiter>=1){loss=1;this.limiter--}
         const power=(.191+.059*rev+.148*demand+.122*this.rise+.094*this.releaseLoad)*(1-.401*cut*(1-down))
-        const rasp=(.217+.436*demand+.368*this.flap+.111*this.rise)*(id===1?1.21:id===2?.964:1.01)
+        const rasp=(.217+.436*demand+.368*this.flap+.111*this.rise)*(m.bark||(id===1?1.21:id===2?.964:1.01))
         const past=(phase*count-this.next)*120*this.rate/(rpm*count)
         this.fire(j,rpm,power, demand,rasp,loss,wear,this.idle,past)
       }
@@ -385,7 +436,7 @@ export class PowerUnit{
         (this.gearBand+(.143+.261*reverse)*w[(this.mesh*4096)&4095])
       const center=body+inlet*intakeGain+turbine*(1+.17*front)+transmission*(1+.42*cab)
       const shellLoss=1-moving*(.257-.229*demand-.142*this.releaseLoad+.088*closed)
-      const gain=(id===2?.934:.898)*live*hear*(1-.076*cab)*shellLoss
+      const gain=(m.level||(id===2?.934:.898))*live*hear*(1-.076*cab)*shellLoss
       const gust=.937+.791*this.cloud+.153*this.jet
       const outL=this.exhaustL*gust+turbulence
       const outR=this.exhaustR*gust+turbulence*.913
@@ -404,6 +455,22 @@ export class PowerUnit{
       const rp=outR*collector+center+reflectedR+cab*.094*wallR[(j-this.pane)&mask]
       L[i]=gain*lp/(.936+.669*Math.abs(lp))
       R[i]=gain*rp/(.936+.669*Math.abs(rp))
+      if(deep){
+        // The low end reaches the tailpipe some 4 ms after the spark.
+        const turn=phase-rpm/30000
+        let beat=0
+        for(let k=0;k<order.length;k++){
+          order[k]+=glide[k]
+          beat+=order[k]*w[((turn*(k+1)+beats[k].turn)*4096)&4095]
+        }
+        // The soft clip adds the harmonics that small speakers can carry.
+        // No two combustions are alike, which keeps it a growl, not a hum.
+        beat*=(.71+.75*demand+.4*this.rise+.24*this.releaseLoad)*(1-.64*cut)
+        this.sway+=this.pChop*(this.variation-this.sway)
+        const rough=1.5*this.sway+6*this.gust
+        beat*=deep*gain*(1+.18*beat)/(.8+Math.abs(beat))*(1+rough/(1+.7*Math.abs(rough)))
+        L[i]+=beat;R[i]+=beat
+      }
     }
     this.cursor=j;this.cycle=phase
   }

@@ -17,7 +17,7 @@ export const groups=[
     ['fullscreen','Fullscreen','Use the entire screen when supported by the browser.']
   ]],
   ['Driving',[
-    ['assist','Handling','Tour helps you hold a line. Sport gives the rear wheels more freedom to slide. Drift loosens the rear and scores your slides (G toggles it).'],
+    ['assist','Handling','Tour helps you hold a line and Sport gives the rear wheels more freedom. In both, steer and tap the handbrake to drift. In Drift the car slides as you steer and slides score points (G toggles it). Bikes always keep their grip.'],
     ['gearbox','Transmission','Shift manually with paddles or let the gearbox choose.'],
     ['traffic','Road traffic','Add passing cars and oncoming traffic in free drive.'],
     ['rival','Time trial rival','Follow your best run or the reference car.'],

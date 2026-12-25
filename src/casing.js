@@ -2,6 +2,8 @@ import {clamp,smooth} from './route.js'
 
 const {abs,min,max,sin,exp}=Math
 const wheelLabels=['Front left','Front right','Rear left','Rear right']
+// The two patches of an axle are one tyre on a motorcycle.
+const bikeLabels=['Front','Front','Rear','Rear']
 export const rupture=.902
 
 // All corners have independent histories. A slow puncture can be driven
@@ -40,7 +42,8 @@ function ruptureWheel(s,w,i,cause,speed,load){
 export function stepCasing(s,w,i,dt,speed,load,move){
   let damage=s.tyreDamage?.[i]||0
   const rear=i>1
-  const lock=rear?s.hand||0:0
+  // In a held drift (powerslide.js) the rear wheels turn, so the handbrake does not cook a tyre.
+  const lock=rear?(s.hand||0)*(1-(s.drift||0)):0
   if(!w.burst){
     const rub=s.scrape>.1&&w.shoulder>.22&&!s.contact?.traffic&&w.x*w.l>0
     if(!damage&&!rub&&lock<.4&&!w.treadHeat)return
@@ -84,12 +87,13 @@ export function stepCasing(s,w,i,dt,speed,load,move){
 export function tyreMessage(s){
   const wheels=s.ride?.wheels
   if(!wheels)return ''
+  const labels=s.bike?bikeLabels:wheelLabels
   let low=-1,count=0,index=0
   for(let i=0;i<4;i++){
     const w=wheels[i]
-    if(w?.burst){index=i;count++}
+    if(w?.burst){if(!count||labels[i]!==labels[index])count++;index=i}
     else if(w?.pressure<.81&&(low<0||w.pressure<wheels[low].pressure))low=i
   }
-  if(count)return count===1?wheelLabels[index]+' tyre burst':count+' tyres burst'
-  return low>=0?wheelLabels[low]+' losing pressure':''
+  if(count)return count===1?labels[index]+' tyre burst':count+' tyres burst'
+  return low>=0?labels[low]+(s.bike?' tyre':'')+' losing pressure':''
 }

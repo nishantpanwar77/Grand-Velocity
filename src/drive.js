@@ -9,7 +9,7 @@ import {barrierContact,vehicleContact,mechanicalDamage,WRECK_DELTA_V} from './co
 import {resetTraffic,updateTraffic,cruiseControls} from './traffic.js'
 import {scoreRace} from './race.js'
 
-const {abs,ceil,cos,exp,max,min,sin}=Math
+const {abs,ceil,cos,exp,hypot,max,min,sin}=Math
 export const TICK=1/120
 const emptyInput={throttle:0,brake:0,turn:0,hand:0}
 
@@ -84,7 +84,9 @@ export class Drive {
   get car(){return this.tune?.spec??lineup[this.carId]}
   get maxRPM(){return (this.tune?.cfg??setup[this.carId]).redline}
   get slot(){return this.tune?.slot??this.carId}
-  get kmh(){return abs(this.vel)*3.6}
+  get bike(){return !!this.tune?.cfg.bike}
+  // In a drift the car also moves sideways at a good part of its speed.
+  get kmh(){return (this.drift?hypot(this.vel,this.sideVel):abs(this.vel))*3.6}
   get timing(){return this.runTime+this.penalty}
   get racing(){return this.mode==='trial'}
   get competing(){return this.mode==='race'}

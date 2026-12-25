@@ -11,11 +11,14 @@
 //  - head / tail: lamps the game lights (tail brightens under braking).
 //  - split: [names]     cut a material at the axle midpoint into '<name>#front' / '<name>#rear'
 //                       (one light atlas for both ends -> head: ['x#front'], tail: ['x#rear']).
+//    splitBoxes: { name: { front: [box, ...], rear: [box, ...] } }, box = [[min x, y, z], [max x, y, z]]: when the atlas
+//                       covers the whole vehicle, only triangles centred in a box take '#front' / '#rear', the rest stay '<name>'.
 //  - rimSplit: [names]  a material shared by rim and tyre (or rim and bodywork): its spinning parts that stay inside
 //                       90 % of the tyre radius become '<name>#rim'.
 //  - matFix: { name: { color: [r,g,b] (linear), opacity, alphaMode, metalness, roughness, emissive: [r,g,b],
 //                      clearcoat, doubleSided, noMap, noEmissiveMap, noTransmission } }   also reaches #front/#rear/#rim.
 //  - wheelsSrc: manual wheel centres/sizes in SOURCE units when detection fails;  dropMats: materials to leave out.
+//  - spinMats / hubMats: [names]  force a material's parts inside a wheel onto the spinning wheel / the static hub.
 //  - eye / hood / bumper: camera anchors [x, y, z]. Left out, they are estimated from the roof line and the
 //    windscreen glass, which is often wrong (mid-engined cars, roadsters, glass canopies) — place them with
 //      node preview/shoot.mjs <id> --seat [--over tryout.json]   (cabin sections with a 0.1 m grid + the game's own
@@ -33,6 +36,7 @@ const P911 = 'PorschePorsche_911GT3RRennsport_2023', AMG = 'amgMercedesAMG_GT3_2
 const ZONDA = 'Pagani_ZondaCinqueRoadsterRewardRecycled_2010', HUAYRA = 'tempestaPagani_Huayra_2014', CHIRON = 'CH1Bugatti_ChironSuperSportWRE_2020';
 const HUAYRA_INT = HUAYRA + 'InteriorA_Material1';
 const LYKAN = 'WMotors_LykanHyperSportRewardRecycled_2015', M8 = 'BMW_M8RewardRecycled_2020', ADRO = 'adroToyota_GRSupraV2TNR3_2021';
+const AMV = 'GTEAstonMartin_VantageGTE_2020';
 const K = 0.006; // near-black, linear
 
 export const VEHICLES = [
@@ -235,7 +239,9 @@ export const VEHICLES = [
   },
   {
     id: 'sf90', src: '2020_ferrari_sf90_stradale.glb', wheelbase: 2.65, forward: '+z', eye: [0.38, 0.965, 0.04],
-    paint: ['modelMAT_Carpaint_ROSSO_CORSA1'], rim: ['fer1Ferrari_SF90Stradale_2020_Wheel1A_3D_3DWheel2A_Material1'],
+    paint: ['modelMAT_Carpaint_ROSSO_CORSA1'],
+    // 'MAT_Tire_Hub' is the rim (SM_Hub meshes); the Forza 'Wheel2A' material is the tyre
+    rim: ['modelMAT_Tire_Hub1'], tyre: ['fer1Ferrari_SF90Stradale_2020_Wheel1A_3D_3DWheel2A_Material1'],
     split: ['modelMAT_Lights1'], head: ['modelMAT_Lights1#front'], tail: ['red_glass', 'modelMAT_Lights1#rear'],
     // the lamp glow map is dim (peak ~0.4, meant for x10): the head lamps glow from the light atlas itself instead
     matFix: { 'modelMAT_Lights1#front': { emissive: [0, 0, 0], noEmissiveMap: true } },
@@ -279,5 +285,138 @@ export const VEHICLES = [
     id: 'ferrari-sf26', src: '2026_ferrari_sf-26.glb', wheelbase: 3.4, forward: '+z', f1: true, livery: true, eye: [0, 0.9, 0.15],
     identity: 'Ferrari SF-26 Formula 1 car (2026), red/white livery, driver in cockpit',
     paint: ['sf25_paints'], rim: ['sf25_wheel_hub'], tyre: ['tyre_tread', 'tyre_sides'], tail: ['rear_light.001'],
+  },
+  {
+    id: 'corvette-stingray', src: 'corvette_stingray.glb', wheelbase: 2.71, forward: '+z', eye: [0.36, 1.07, -0.5],
+    // a C7 (front-engined, 2014-19), not a C8; the model has no interior, only a dark cabin shell
+    identity: 'Chevrolet Corvette Stingray C7 (2014), dark red',
+    // material_14 is the black wheel itself (spokes and barrel); its valve stem would otherwise stay still
+    paint: ['material'], rim: ['material_14'], spinMats: ['material_14'], tyre: ['Tire'],
+    // 'Light' is the head lamps and the rear side markers; the quad tail lamps are the opaque white 'Glass' lenses
+    split: ['Light'], head: ['Light#front'], tail: ['Glass', 'Light#rear'],
+    matFix: { Glass: { color: [0.3, 0.012, 0.01], roughness: 0.2 } },
+  },
+  {
+    id: 'corvette-harlow', src: 'harlows_chevrolet_corvette_stingray_nfs_unbound.glb', wheelbase: 2.723, forward: '+z', eye: [0.39, 0.97, -0.12],
+    identity: "Harlow's Chevrolet Corvette Stingray C8 (Need for Speed Unbound), custom livery and body kit",
+    // the lug nuts (and their seats in the rim material) sit too close to the axle to be picked up as spinning
+    paint: ['Main_Decal', 'Second_Decal'], rim: ['rimFL_1SG3'], spinMats: ['rimFL_1SG1', 'rimFL_1SG3'], tyre: ['wheel_TNRRims_100A20NaTireBlur_Material1'],
+    // the clear outer lenses carry a glow map of their own: they light with the lamps instead of glowing all the time
+    split: ['Light', 'Light_glass'], head: ['Light#front', 'Light_glass#front'], tail: ['red_glas', 'Light#rear', 'Light_glass#rear'],
+    // the interior's dash-glyph glow map is left out; the dark outer lenses (a=0.47) are thinned so the lamps show
+    matFix: { Interior: { emissive: [0, 0, 0], noEmissiveMap: true }, Light_glass: { opacity: 0.25 } },
+  },
+  {
+    id: 'vantage-gte', src: '2020_aston_martin_vantage_gte.glb', wheelbase: 2.705, forward: '+z',
+    identity: 'Aston Martin Vantage GTE (2018-), endurance race car',
+    paint: [AMV + 'PaintA_Material1'], rimSplit: [AMV + '_Wheel1A_3D_3DWheel1A_Material1'], rim: [AMV + '_Wheel1A_3D_3DWheel1A_Material1#rim'],
+    split: [AMV + 'LightA_Material1'], head: [AMV + 'LightA_Material1#front'], tail: ['red_glass', AMV + 'LightA_Material1#rear'],
+    // interior dash-glyph glow left out; the dark lamp lens (a=0.41) thinned. The inner head lamp's green LED cluster is the WEC GTE Pro class light
+    matFix: { [AMV + 'InteriorA_Material1']: { emissive: [0, 0, 0], noEmissiveMap: true }, Light_Glass: { opacity: 0.2 } },
+  },
+  {
+    id: 'm8-gte', src: '2018_bmw_m8_gte.glb', wheelbase: 2.75, forward: '+z',
+    identity: 'BMW M8 GTE (2018-19), endurance race car',
+    // the centre-lock nut would otherwise stay still while the wheel turns
+    paint: ['Vehicle_Exterior_mm_ext'], rim: ['Vehicle_Exterior_mm_wheel'], spinMats: ['Vehicle_Exterior_mm_wheel'], tyre: ['Vehicle_Exterior_mm_tyre'],
+    split: ['Vehicle_Exterior_mm_lights'], head: ['Vehicle_Exterior_mm_lights#front'], tail: ['Vehicle_Exterior_mm_lights#rear'],
+  },
+  {
+    // material names are scrambled: 'sideskirt' is the yellow body; 'seat' and 'steeringwheel' are the yellow
+    // cabin trim, which keeps its colour under a custom paint
+    id: 'chiron-ss-yellow', src: 'bugatti_chiron_super_sport_yellow__black_320.glb', wheelbase: 2.711, forward: '-z',
+    identity: 'Bugatti Chiron Super Sport, yellow and black',
+    paint: ['Trixchironsideskirtstockrblack1Mtl'],
+    rimSplit: ['Wheel1Mtl'], rim: ['Wheel1Mtl#rim'], eye: [0.39, 1.0, -0.05],
+  },
+  {
+    // one emissive atlas for both ends; the glowing brake-disc cards are a game effect and are left out
+    id: 'shelby-super-snake', src: '2026_ford_shelby_super_snake_tekken_8.glb', wheelbase: 2.72, forward: '+z',
+    identity: 'Ford Mustang Shelby Super Snake (S650), Tekken 8 game model',
+    split: ['emissive_ID_rear_N'], head: ['emissive_ID_rear_N#front'], tail: ['emissive_ID_rear_N#rear', 'red_glass'],
+    rim: ['Rim_Color', 'rims'], tyre: ['tires'], dropMats: ['BREemissive_mesh_brakedisk_rear1'],
+    matFix: { glass_lens: { opacity: 0.15 } }, eye: [0.368, 1.12, -0.42], hood: [0, 1.22, 0.45],
+  },
+  // Motorcycles (bike: true): two wheels on the centreline. The game keeps the host car's physics underneath and
+  // draws the bike leaning into corners about the tyre crowns, steering the 'steer' group (fork, bars) and front
+  // wheel about the raked head axis. steer: { axis: [[y, z] low, [y, z] high] in final space, near: parts whose
+  // centre lies this close to the axis (side view), hug: and every vertex this close (faired bikes: keeps the
+  // frame-mounted fairing, screen and headlights off the fork), boxes: [min, max] boxes whose parts (by centre)
+  // turn too: grips, bar ends, mirrors and a dash that sit further from the axis. The cockpit camera shows them
+  // up close: list what stays behind with STEER_DEBUG=1 }.
+  // rider: where Deadpool (public/models/cars/rider-deadpool.glb, made by process-rider.mjs) sits, final space:
+  //   seat = his hip joints, grip = left grip centre, peg = left footpeg (mirrored for the right), scale 1 = 1.88 m;
+  //   lean = torso pitch forward in degrees (the sport bikes lower than the naked ones), knee = how far the knees
+  //   open. src/rider.js poses him; check with preview/rider.html?file=/public/models/cars/rider-deadpool.glb&bike=<id>
+  //   (&fit={...} tries a fit without reprocessing). The eye camera goes behind and above the grips, where the
+  //   bars, the dash and his gloves show along the bottom (only his forearms are drawn in it). The hood camera
+  //   sits over the instruments: just behind the screen on a faired bike, ahead of the bars on a naked one.
+  {
+    id: 'brutale-1000', src: 'mv_agusta_brutale_1000_serie_oro_2019.glb', wheelbase: 1.415, forward: '-z', bike: true,
+    maxTris: 170000, texMax: 1024,
+    steer: { axis: [[0.302, 0.708], [0.977, 0.476]], near: 0.09, boxes: [ // grips, switches, bar ends; dash
+      [[-0.6, 0.9, 0.28], [-0.18, 1.1, 0.46]], [[0.18, 0.9, 0.28], [0.6, 1.1, 0.46]], [[-0.06, 0.975, 0.29], [0.06, 1.08, 0.41]],
+    ] }, hood: [0, 1.24, 0.5],
+    rider: { seat: [0, 0.91, -0.31], grip: [0.33, 0.93, 0.35], peg: [0.23, 0.39, -0.32], scale: 0.95, lean: 42 },
+    paint: ['vehicle_generic_smallspecmap_PRIMARY'], split: ['lights_n'], head: ['lights_n#front'], tail: ['lights_n#rear'],
+    // the tail lamp is a loop of LED light guide behind a smoked lens: its glow map is laid out for a second UV set,
+    // so the whole loop glows plain red instead (dark when the lamps are off)
+    matFix: { 'lights_n#rear': { alphaMode: 'OPAQUE', emissive: [1, 0.05, 0.03], noEmissiveMap: true } },
+    rim: ['rim454_001_d'], tyre: ['tyre_f', 'tyre_r'],
+    identity: 'MV Agusta Brutale 1000 Serie Oro (2019), naked bike',
+  },
+  {
+    id: 'streetfighter-v4s', src: '2024_ducati_streetfighter_v4_s.glb', wheelbase: 1.488, forward: '+x', bike: true,
+    steer: { axis: [[0.301, 0.744], [0.927, 0.473]], near: 0.09, boxes: [ // mirrors, grip ends, fluid reservoirs
+      [[-0.6, 0.96, 0.28], [-0.1, 1.25, 0.46]], [[0.1, 0.96, 0.28], [0.6, 1.25, 0.46]],
+    ] }, hood: [0, 1.24, 0.5],
+    rider: { seat: [0, 0.9, -0.32], grip: [0.35, 1.0, 0.33], peg: [0.22, 0.335, -0.265], scale: 0.95, lean: 40 },
+    // MAT_Lights.478 is the rear indicator stalks: left out of the tail lamp so they do not glow red
+    head: ['MAT_Lights.484'], tail: ['MAT_Lights.490'],
+    rim: ['MAT_Tires_Hub.032', 'MAT_Tires_Hub.037'], tyre: ['MAT_Tires_Tyre_F.005', 'MAT_Tires_Tyre_R.005'],
+    identity: 'Ducati Streetfighter V4 S (2024), naked bike',
+  },
+  {
+    // one texture atlas ('Mesh', marked BLEND for its smoked screen) covers most of the bike and has no lamp glow of
+    // its own: drawn opaque, and only the headlamp eyes and the tail lamp (splitBoxes) light up, in plain colours
+    id: 'ninja-zx6r', src: 'kawasaki_ninja_zx-6r.glb', wheelbase: 1.4, forward: '+z', bike: true,
+    steer: { axis: [[0.294, 0.7], [0.93, 0.425]], near: 0.09, hug: 0.15 }, hood: [0, 1.24, 0.05],
+    rider: { seat: [0, 0.92, -0.27], grip: [0.26, 0.85, 0.35], peg: [0.2, 0.36, -0.29], scale: 0.95, lean: 54, knee: 0.5 },
+    matFix: {
+      Mesh: { alphaMode: 'OPAQUE' }, 'Mesh#front': { alphaMode: 'OPAQUE', emissive: [0.9, 0.88, 0.82] },
+      'Mesh#rear': { alphaMode: 'OPAQUE', emissive: [1, 0.05, 0.03] },
+    },
+    paint: ['Panels'], split: ['Mesh'], head: ['Mesh#front'], tail: ['Mesh#rear'],
+    splitBoxes: { Mesh: {
+      front: [[[-0.2, 0.71, 0.72], [-0.05, 0.83, 0.9]], [[0.05, 0.71, 0.72], [0.2, 0.83, 0.9]]],
+      rear: [[[-0.1, 0.9, -0.95], [0.1, 1.02, -0.76]]],
+    } },
+    identity: 'Kawasaki Ninja ZX-6R (636), supersport',
+  },
+  {
+    id: 's1000rr', src: 'bmw_s1000_rr.glb', wheelbase: 1.441, forward: '-z', bike: true,
+    steer: { axis: [[0.29, 0.721], [0.946, 0.454]], near: 0.09, hug: 0.15 }, hood: [0, 1.24, 0.05],
+    rider: { seat: [0, 0.91, -0.3], grip: [0.325, 0.84, 0.345], peg: [0.23, 0.37, -0.305], scale: 0.95, lean: 49, knee: 0.5 },
+    paint: ['vehicle_generic_smallspecmap_PRIMARY'], head: ['vehicle_generic_smallspecmap.024', 'vehicle_generic_smallspecmap.025'],
+    tail: ['rgbab60000ff'], rim: ['vehicle_generic_smallspecmap_WHEEL'], tyre: ['bmw_m1krr_tyres'],
+    identity: 'BMW S 1000 RR, superbike',
+  },
+  {
+    id: 'cbr650r', src: 'honda_cbr650r.glb', wheelbase: 1.45, forward: '-z', bike: true,
+    steer: { axis: [[0.301, 0.725], [0.957, 0.419]], near: 0.09, hug: 0.15, boxes: [ // bar ends
+      [[-0.42, 0.86, 0.28], [-0.2, 1, 0.46]], [[0.2, 0.86, 0.28], [0.42, 1, 0.46]],
+    ] }, hood: [0, 1.24, 0.05],
+    rider: { seat: [0, 0.92, -0.3], grip: [0.3, 0.92, 0.33], peg: [0.23, 0.335, -0.28], scale: 0.95, lean: 45, knee: 0.45 },
+    // 'cb650fait2' is the indicators and tail lamp: only the tail lamp's LED cluster (splitBoxes) lights, and the
+    // indicators lose their glow map. The headlamps are 'handc.001' (red-glowing in the source) behind the smoked
+    // 'windows1' lenses: lit white here, and its rear parts join the tail lamp
+    split: ['cb650fait2', 'handc.001'], head: ['handc.001#front'], tail: ['cb650fait2#rear', 'handc.001#rear'],
+    splitBoxes: { cb650fait2: { rear: [[[-0.09, 0.83, -0.82], [0.09, 0.92, -0.74]]] } },
+    matFix: {
+      cb650fait2: { emissive: [0, 0, 0], noEmissiveMap: true }, 'cb650fait2#rear': {},
+      'handc.001#front': { color: [0.8, 0.8, 0.8], emissive: [0.9, 0.88, 0.82] },
+    },
+    rim: ['bakablack.001', 'cm1_WHEEL'], tyre: ['tire11', 'sidewall1'],
+    identity: 'Honda CBR650R, sports bike',
   },
 ];

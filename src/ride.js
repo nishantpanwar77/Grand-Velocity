@@ -25,10 +25,12 @@ function wheel(x,z){
 // State belongs to the car, not the route. Resetting or changing the car
 // clears tyre and damper memory without losing the surface sampling hook.
 export function resetRide(s){
-  const {x,f,r}=patches[s.carId]
+  // A motorcycle has one wheel at each end: the two patches of an axle share its centreline.
+  const cfg=s.tune?.cfg
+  const {x,f,r}=cfg?.bike?{x:0,f:-cfg.wb/2,r:cfg.wb/2}:patches[s.carId]
   s.ride={
     wheels:[wheel(-x,f),wheel(x,f),wheel(-x,r),wheel(x,r)], // FL FR RL RR
-    burstMask:0,front:0,rear:0,frontSplit:0,rearSplit:0,track:x*2,water:0,drag:0,
+    burstMask:0,front:0,rear:0,frontSplit:0,rearSplit:0,track:x*2||1,water:0,drag:0,
     frontShock:0,leftShock:0,rack:0,frontRate:0,leftRate:0,rackRate:0,
     pull:0,shoulder:0,heave:0,pitch:0,roll:0,vibration:0
   }
@@ -112,7 +114,8 @@ export function sampleRide(s,cfg,dt,speed,cy,sy,weightF,g){
   const loss=.016+.073*smooth(7,47,speed)+.012*s.rain
   const filmDrag=min(.51,.000138*speed*speed)
   const join=1-exp(-dt*(19+speed*2.7)),shed=1-exp(-dt*(12+speed*1.35))
-  const left=clamp(.5+s.ay*cfg.height/(ride.track*g)+ride.leftShock,.171,.829)
+  // It leans, so cornering moves no weight to the outside.
+  const left=cfg.bike?.5:clamp(.5+s.ay*cfg.height/(ride.track*g)+ride.leftShock,.171,.829)
   const move=smooth(.3,4.2,speed+abs(s.sideVel))
   const follow=1-exp(-dt*57)
   const filter=1-.77*smooth(27,78,speed)

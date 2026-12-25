@@ -433,7 +433,7 @@ export class Renderer {
     this.car.rotation.set(Math.atan(grade(d)),-a,Math.atan(bank(d)),'YXZ')
     const brake=s.brakeLight??s.brake??0,light=Math.max(this.u.under.value,s.lamps||0,this.u.dusk.value*.62,this.u.rainCloud.value*.895)
     this.car.pose(s.rearWheel??s.wheel??0,s.steer||0,s.pitch||0,s.roll||0,s.heave||0,brake,light,s.reverseLight,s.frontWheel,s.ride,shutter?s:null)
-    this.car.skin?.follow(this.car)
+    this.car.skin?.follow(this.car,this.cockpit.hands)
     ;(this.car.skin?.flame??this.car.flame)?.update(s.nosPush,s.time)
     setCoat(this.car.params,s)
     this.car.updateAero?.(s)
@@ -449,6 +449,9 @@ export class Renderer {
     const u=this.u
     u.playerPos.value.copy(this.car.position);u.playerDir.value.set(Math.sin(a),0,-Math.cos(a))
     u.brakePower.value=brake;u.lampsOn.value=light
+    const ridden=this.car.skin?.info
+    if(ridden?.bike)u.cycle.value.set(1,Math.sin(this.car.lean),ridden.length*.47)
+    else u.cycle.value.set(0,0,0)
     u.forest.value=blend(d,forests,76)
   }
   // A second driver has the same bodywork and deformation mesh as the
@@ -550,6 +553,7 @@ export class Renderer {
       cam.rotation.reorder('YXZ')
       cam.rotation.x+=-.045+(s.pitch||0)*.32
       cam.rotation.y+=-(s.camYaw??0)*.6
+      cam.rotation.z+=skin.viewRoll??0 // a motorcycle carries its cameras into the lean (glb-car.js)
       cam.fov=62+(relAspect-1)*8+speed*4+(s.nosPush||0)*7
     }else{
       const look=this.camIndex>=2
@@ -558,13 +562,14 @@ export class Renderer {
       const anchor=skin&&(this.camIndex===2?skin.info.hood:this.camIndex===3?skin.info.bumper:null)
       const z=(anchor?-anchor[2]:v.z)+(look?0:(relAspect-1)*1.13+speed*.28)
       const y=(anchor?anchor[1]+.04:v.y)+(!look?(relAspect-1)*.52:0)
+      const x=anchor?-anchor[0]:look?0:s.ride?.trail??0 // a bike runs a little ahead of the camera to the side
       const da=rot+(look?.04:.196)*lead
       cam.position.copy(this.car.position)
-      cam.position.x-=Math.sin(rot)*z
-      cam.position.z+=Math.cos(rot)*z
+      cam.position.x-=Math.sin(rot)*z-Math.cos(rot)*x
+      cam.position.z+=Math.cos(rot)*z+Math.sin(rot)*x
       cam.position.y+=y-g*z+(s.shake||0)
       cam.fov=v.fov+(relAspect-1)*(look?8:14)+speed*6+(s.nosPush||0)*(look?7:10)
-      cam.rotation.set(Math.atan(g)-v.tilt+(s.pitch||0)*.32,-da,(s.camRoll||0)+bank(d)*.48,'YXZ')
+      cam.rotation.set(Math.atan(g)-v.tilt+(s.pitch||0)*.32,-da,(s.camRoll||0)+bank(d)*.48+(anchor&&skin.viewRoll||0),'YXZ')
     }
     cam.updateProjectionMatrix();cam.updateMatrixWorld()
     this.u.eyePos.value.copy(cam.position)

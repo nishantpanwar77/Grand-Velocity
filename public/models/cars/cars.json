@@ -2270,12 +2270,10 @@
         "modelMAT_Lights1#rear"
       ],
       "rim": [
-        "fer1Ferrari_SF90Stradale_2020_Wheel1A_3D_3DWheel2A_Material1"
+        "modelMAT_Tire_Hub1"
       ],
       "tyre": [
-        "modelMAT_Tire_Brake1",
-        "modelMAT_Tire_Disk1",
-        "modelMAT_Tire_Hub1"
+        "fer1Ferrari_SF90Stradale_2020_Wheel1A_3D_3DWheel2A_Material1"
       ]
     },
     "eye": [
@@ -2801,6 +2799,1048 @@
     ],
     "tris": 272038,
     "farTris": 10527,
+    "notes": ""
+  },
+  {
+    "id": "corvette-stingray",
+    "file": "corvette-stingray.glb",
+    "far": "corvette-stingray-far.glb",
+    "bytes": 2921664,
+    "source": "corvette_stingray.glb",
+    "identity": "Chevrolet Corvette Stingray C7 (2014), dark red",
+    "length": 4.472,
+    "width": 2.162,
+    "height": 1.256,
+    "wheelbase": 2.71,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0.7756,
+        "y": 0.3524,
+        "z": 1.355,
+        "r": 0.3524,
+        "w": 0.3088
+      },
+      {
+        "id": "fr",
+        "x": -0.7756,
+        "y": 0.3524,
+        "z": 1.355,
+        "r": 0.3524,
+        "w": 0.3088
+      },
+      {
+        "id": "rl",
+        "x": 0.7756,
+        "y": 0.3524,
+        "z": -1.355,
+        "r": 0.3524,
+        "w": 0.3088
+      },
+      {
+        "id": "rr",
+        "x": -0.7756,
+        "y": 0.3524,
+        "z": -1.355,
+        "r": 0.3524,
+        "w": 0.3088
+      }
+    ],
+    "materials": {
+      "paint": [
+        "material"
+      ],
+      "glass": [
+        "TintedGlass"
+      ],
+      "head": [
+        "Light#front"
+      ],
+      "tail": [
+        "Glass",
+        "Light#rear"
+      ],
+      "rim": [
+        "material_14"
+      ],
+      "tyre": [
+        "Tire"
+      ]
+    },
+    "eye": [
+      0.36,
+      1.07,
+      -0.5
+    ],
+    "hood": [
+      0,
+      1.218,
+      0.004
+    ],
+    "bumper": [
+      0,
+      0.45,
+      2.199
+    ],
+    "tris": 307126,
+    "farTris": 10271,
+    "notes": ""
+  },
+  {
+    "id": "corvette-harlow",
+    "file": "corvette-harlow.glb",
+    "far": "corvette-harlow-far.glb",
+    "bytes": 4322344,
+    "source": "harlows_chevrolet_corvette_stingray_nfs_unbound.glb",
+    "identity": "Harlow's Chevrolet Corvette Stingray C8 (Need for Speed Unbound), custom livery and body kit",
+    "length": 5.146,
+    "width": 2.204,
+    "height": 1.191,
+    "wheelbase": 2.723,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0.8996,
+        "y": 0.3504,
+        "z": 1.3615,
+        "r": 0.3504,
+        "w": 0.3417
+      },
+      {
+        "id": "fr",
+        "x": -0.8891,
+        "y": 0.3504,
+        "z": 1.3615,
+        "r": 0.3504,
+        "w": 0.3418
+      },
+      {
+        "id": "rl",
+        "x": 0.925,
+        "y": 0.3515,
+        "z": -1.3615,
+        "r": 0.3515,
+        "w": 0.3544
+      },
+      {
+        "id": "rr",
+        "x": -0.925,
+        "y": 0.3515,
+        "z": -1.3615,
+        "r": 0.3515,
+        "w": 0.3543
+      }
+    ],
+    "materials": {
+      "paint": [
+        "Main_Decal",
+        "Second_Decal"
+      ],
+      "glass": [
+        "Int_glass",
+        "windows"
+      ],
+      "head": [
+        "Light#front",
+        "Light_glass#front"
+      ],
+      "tail": [
+        "red_glas",
+        "Light#rear",
+        "Light_glass#rear"
+      ],
+      "rim": [
+        "rimFL_1SG3"
+      ],
+      "tyre": [
+        "wheel_TNRRims_100A20NaTireBlur_Material1"
+      ]
+    },
+    "livery": true,
+    "eye": [
+      0.39,
+      0.97,
+      -0.12
+    ],
+    "hood": [
+      0,
+      1.154,
+      0.495
+    ],
+    "bumper": [
+      0,
+      0.45,
+      2.564
+    ],
+    "tris": 161083,
+    "farTris": 10938,
+    "notes": ""
+  },
+  {
+    "id": "vantage-gte",
+    "file": "vantage-gte.glb",
+    "far": "vantage-gte-far.glb",
+    "bytes": 3533836,
+    "source": "2020_aston_martin_vantage_gte.glb",
+    "identity": "Aston Martin Vantage GTE (2018-), endurance race car",
+    "length": 4.627,
+    "width": 2.18,
+    "height": 1.19,
+    "wheelbase": 2.705,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0.8207,
+        "y": 0.3359,
+        "z": 1.3525,
+        "r": 0.3359,
+        "w": 0.3367
+      },
+      {
+        "id": "fr",
+        "x": -0.8207,
+        "y": 0.3359,
+        "z": 1.3525,
+        "r": 0.3359,
+        "w": 0.3367
+      },
+      {
+        "id": "rl",
+        "x": 0.8388,
+        "y": 0.3488,
+        "z": -1.3525,
+        "r": 0.3488,
+        "w": 0.3419
+      },
+      {
+        "id": "rr",
+        "x": -0.8388,
+        "y": 0.3488,
+        "z": -1.3525,
+        "r": 0.3488,
+        "w": 0.3419
+      }
+    ],
+    "materials": {
+      "paint": [
+        "GTEAstonMartin_VantageGTE_2020PaintA_Material1"
+      ],
+      "glass": [
+        "GTEAstonMartin_VantageGTE_2020WindowA_Material1",
+        "Yellow_Glass"
+      ],
+      "head": [
+        "GTEAstonMartin_VantageGTE_2020LightA_Material1#front"
+      ],
+      "tail": [
+        "red_glass",
+        "GTEAstonMartin_VantageGTE_2020LightA_Material1#rear"
+      ],
+      "rim": [
+        "GTEAstonMartin_VantageGTE_2020_Wheel1A_3D_3DWheel1A_Material1#rim"
+      ],
+      "tyre": []
+    },
+    "livery": true,
+    "eye": [
+      0.377,
+      0.975,
+      -0.414
+    ],
+    "hood": [
+      0,
+      1.06,
+      0.336
+    ],
+    "bumper": [
+      0,
+      0.45,
+      2.284
+    ],
+    "tris": 245747,
+    "farTris": 11233,
+    "notes": ""
+  },
+  {
+    "id": "m8-gte",
+    "file": "m8-gte.glb",
+    "far": "m8-gte-far.glb",
+    "bytes": 941392,
+    "source": "2018_bmw_m8_gte.glb",
+    "identity": "BMW M8 GTE (2018-19), endurance race car",
+    "length": 4.891,
+    "width": 2.152,
+    "height": 1.186,
+    "wheelbase": 2.75,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0.8648,
+        "y": 0.3233,
+        "z": 1.375,
+        "r": 0.3233,
+        "w": 0.2489
+      },
+      {
+        "id": "fr",
+        "x": -0.8648,
+        "y": 0.3233,
+        "z": 1.375,
+        "r": 0.3233,
+        "w": 0.2489
+      },
+      {
+        "id": "rl",
+        "x": 0.8648,
+        "y": 0.3233,
+        "z": -1.375,
+        "r": 0.3233,
+        "w": 0.2489
+      },
+      {
+        "id": "rr",
+        "x": -0.8648,
+        "y": 0.3233,
+        "z": -1.375,
+        "r": 0.3233,
+        "w": 0.2489
+      }
+    ],
+    "materials": {
+      "paint": [
+        "Vehicle_Exterior_mm_ext"
+      ],
+      "glass": [
+        "Vehicle_Exterior_mm_windows"
+      ],
+      "head": [
+        "Vehicle_Exterior_mm_lights#front"
+      ],
+      "tail": [
+        "Vehicle_Exterior_mm_lights#rear"
+      ],
+      "rim": [
+        "Vehicle_Exterior_mm_wheel"
+      ],
+      "tyre": [
+        "Vehicle_Exterior_mm_tyre"
+      ]
+    },
+    "livery": true,
+    "eye": [
+      0.389,
+      0.968,
+      -0.39
+    ],
+    "hood": [
+      0,
+      1.041,
+      0.36
+    ],
+    "bumper": [
+      0,
+      0.45,
+      2.346
+    ],
+    "tris": 47121,
+    "farTris": 11156,
+    "notes": ""
+  },
+  {
+    "id": "chiron-ss-yellow",
+    "file": "chiron-ss-yellow.glb",
+    "far": "chiron-ss-yellow-far.glb",
+    "bytes": 4401536,
+    "source": "bugatti_chiron_super_sport_yellow__black_320.glb",
+    "identity": "Bugatti Chiron Super Sport, yellow and black",
+    "length": 4.766,
+    "width": 2.188,
+    "height": 1.222,
+    "wheelbase": 2.711,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0.8681,
+        "y": 0.3632,
+        "z": 1.3578,
+        "r": 0.3632,
+        "w": 0.3335
+      },
+      {
+        "id": "fr",
+        "x": -0.8681,
+        "y": 0.3632,
+        "z": 1.3532,
+        "r": 0.3632,
+        "w": 0.3335
+      },
+      {
+        "id": "rl",
+        "x": 0.8253,
+        "y": 0.3794,
+        "z": -1.3663,
+        "r": 0.3794,
+        "w": 0.394
+      },
+      {
+        "id": "rr",
+        "x": -0.8253,
+        "y": 0.3794,
+        "z": -1.3447,
+        "r": 0.3794,
+        "w": 0.394
+      }
+    ],
+    "materials": {
+      "paint": [
+        "Trixchironsideskirtstockrblack1Mtl"
+      ],
+      "glass": [
+        "Trixchironwindshield1Mtl"
+      ],
+      "head": [
+        "Trixchironheadlightdrll0031Mtl",
+        "Trixchironheadlightlowhighbeamr0011Mtl"
+      ],
+      "tail": [
+        "Trixchirontaillightantichromesupersport0101Mtl",
+        "Trixchirontaillightglasssupersport1Mtl"
+      ],
+      "rim": [
+        "Wheel1Mtl#rim"
+      ],
+      "tyre": []
+    },
+    "eye": [
+      0.39,
+      1,
+      -0.05
+    ],
+    "hood": [
+      0,
+      1.14,
+      0.646
+    ],
+    "bumper": [
+      0,
+      0.45,
+      2.258
+    ],
+    "tris": 299982,
+    "farTris": 10227,
+    "notes": ""
+  },
+  {
+    "id": "shelby-super-snake",
+    "file": "shelby-super-snake.glb",
+    "far": "shelby-super-snake-far.glb",
+    "bytes": 1825432,
+    "source": "2026_ford_shelby_super_snake_tekken_8.glb",
+    "identity": "Ford Mustang Shelby Super Snake (S650), Tekken 8 game model",
+    "length": 4.829,
+    "width": 2.08,
+    "height": 1.387,
+    "wheelbase": 2.72,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0.791,
+        "y": 0.3525,
+        "z": 1.36,
+        "r": 0.3525,
+        "w": 0.2914
+      },
+      {
+        "id": "fr",
+        "x": -0.791,
+        "y": 0.3525,
+        "z": 1.36,
+        "r": 0.3525,
+        "w": 0.2914
+      },
+      {
+        "id": "rl",
+        "x": 0.8178,
+        "y": 0.3525,
+        "z": -1.36,
+        "r": 0.3525,
+        "w": 0.2914
+      },
+      {
+        "id": "rr",
+        "x": -0.8178,
+        "y": 0.3525,
+        "z": -1.36,
+        "r": 0.3525,
+        "w": 0.2914
+      }
+    ],
+    "materials": {
+      "paint": [
+        "carpaint"
+      ],
+      "glass": [
+        "glass",
+        "glass_lens"
+      ],
+      "head": [
+        "emissive_ID_rear_N#front"
+      ],
+      "tail": [
+        "emissive_ID_rear_N#rear",
+        "red_glass"
+      ],
+      "rim": [
+        "Rim_Color",
+        "rims"
+      ],
+      "tyre": [
+        "tires"
+      ]
+    },
+    "livery": true,
+    "eye": [
+      0.368,
+      1.12,
+      -0.42
+    ],
+    "hood": [
+      0,
+      1.22,
+      0.45
+    ],
+    "bumper": [
+      0,
+      0.45,
+      2.255
+    ],
+    "tris": 89025,
+    "farTris": 11206,
+    "notes": ""
+  },
+  {
+    "id": "brutale-1000",
+    "file": "brutale-1000.glb",
+    "far": "brutale-1000-far.glb",
+    "bytes": 4148776,
+    "source": "mv_agusta_brutale_1000_serie_oro_2019.glb",
+    "identity": "MV Agusta Brutale 1000 Serie Oro (2019), naked bike",
+    "length": 2.032,
+    "width": 1.019,
+    "height": 1.061,
+    "wheelbase": 1.415,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0,
+        "y": 0.3016,
+        "z": 0.7075,
+        "r": 0.3016,
+        "w": 0.1168
+      },
+      {
+        "id": "rl",
+        "x": 0,
+        "y": 0.3156,
+        "z": -0.7075,
+        "r": 0.3156,
+        "w": 0.1939
+      }
+    ],
+    "materials": {
+      "paint": [
+        "vehicle_generic_smallspecmap_PRIMARY"
+      ],
+      "glass": [
+        "glass_b"
+      ],
+      "head": [
+        "lights_n#front"
+      ],
+      "tail": [
+        "lights_n#rear"
+      ],
+      "rim": [
+        "rim454_001_d"
+      ],
+      "tyre": [
+        "tyre_f",
+        "tyre_r"
+      ]
+    },
+    "eye": [
+      0,
+      1.32,
+      -0.32
+    ],
+    "hood": [
+      0,
+      1.24,
+      0.5
+    ],
+    "bumper": [
+      0,
+      0.45,
+      0.959
+    ],
+    "bike": {
+      "steer": {
+        "p": [
+          0,
+          0.977,
+          0.476
+        ],
+        "axis": [
+          0,
+          0.9457,
+          -0.325
+        ]
+      },
+      "crown": 0.097,
+      "shadow": 0.42,
+      "rider": {
+        "seat": [
+          0,
+          0.91,
+          -0.31
+        ],
+        "grip": [
+          0.33,
+          0.93,
+          0.35
+        ],
+        "peg": [
+          0.23,
+          0.39,
+          -0.32
+        ],
+        "scale": 0.95,
+        "lean": 42
+      }
+    },
+    "tris": 173222,
+    "farTris": 9854,
+    "notes": ""
+  },
+  {
+    "id": "streetfighter-v4s",
+    "file": "streetfighter-v4s.glb",
+    "far": "streetfighter-v4s-far.glb",
+    "bytes": 1813816,
+    "source": "2024_ducati_streetfighter_v4_s.glb",
+    "identity": "Ducati Streetfighter V4 S (2024), naked bike",
+    "length": 2.123,
+    "width": 0.89,
+    "height": 1.196,
+    "wheelbase": 1.488,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0,
+        "y": 0.3011,
+        "z": 0.744,
+        "r": 0.3011,
+        "w": 0.1171
+      },
+      {
+        "id": "rl",
+        "x": 0,
+        "y": 0.334,
+        "z": -0.744,
+        "r": 0.334,
+        "w": 0.1981
+      }
+    ],
+    "materials": {
+      "paint": [
+        "MAT_Ducati_StreetFighter_V4S_Carpaint.008",
+        "MAT_Ducati_StreetFighter_V4S_Carpaint_Red.028",
+        "MAT_Ducati_StreetFighter_V4S_Carpaint_Red.018",
+        "MAT_Ducati_StreetFighter_V4S_Carpaint_Red"
+      ],
+      "glass": [
+        "MAT_Glass.415",
+        "MAT_Glass.411",
+        "MAT_Glass.403",
+        "MAT_Glass.407"
+      ],
+      "head": [
+        "MAT_Lights.484"
+      ],
+      "tail": [
+        "MAT_Lights.490"
+      ],
+      "rim": [
+        "MAT_Tires_Hub.032",
+        "MAT_Tires_Hub.037"
+      ],
+      "tyre": [
+        "MAT_Tires_Tyre_F.005",
+        "MAT_Tires_Tyre_R.005"
+      ]
+    },
+    "livery": true,
+    "eye": [
+      0,
+      1.39,
+      -0.34
+    ],
+    "hood": [
+      0,
+      1.24,
+      0.5
+    ],
+    "bumper": [
+      0,
+      0.45,
+      0.995
+    ],
+    "bike": {
+      "steer": {
+        "p": [
+          0,
+          0.927,
+          0.473
+        ],
+        "axis": [
+          0,
+          0.9177,
+          -0.3973
+        ]
+      },
+      "crown": 0.099,
+      "shadow": 0.42,
+      "rider": {
+        "seat": [
+          0,
+          0.9,
+          -0.32
+        ],
+        "grip": [
+          0.35,
+          1,
+          0.33
+        ],
+        "peg": [
+          0.22,
+          0.335,
+          -0.265
+        ],
+        "scale": 0.95,
+        "lean": 40
+      }
+    },
+    "tris": 101989,
+    "farTris": 10806,
+    "notes": ""
+  },
+  {
+    "id": "ninja-zx6r",
+    "file": "ninja-zx6r.glb",
+    "far": "ninja-zx6r-far.glb",
+    "bytes": 3309572,
+    "source": "kawasaki_ninja_zx-6r.glb",
+    "identity": "Kawasaki Ninja ZX-6R (636), supersport",
+    "length": 1.999,
+    "width": 0.86,
+    "height": 1.094,
+    "wheelbase": 1.4,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0,
+        "y": 0.2936,
+        "z": 0.7,
+        "r": 0.2936,
+        "w": 0.133
+      },
+      {
+        "id": "rl",
+        "x": 0,
+        "y": 0.3055,
+        "z": -0.7,
+        "r": 0.3055,
+        "w": 0.1824
+      }
+    ],
+    "materials": {
+      "paint": [
+        "Panels"
+      ],
+      "glass": [],
+      "head": [
+        "Mesh#front"
+      ],
+      "tail": [
+        "Mesh#rear"
+      ],
+      "rim": [],
+      "tyre": []
+    },
+    "livery": true,
+    "eye": [
+      0,
+      1.27,
+      -0.32
+    ],
+    "hood": [
+      0,
+      1.24,
+      0.05
+    ],
+    "bumper": [
+      0,
+      0.45,
+      0.944
+    ],
+    "bike": {
+      "steer": {
+        "p": [
+          0,
+          0.93,
+          0.425
+        ],
+        "axis": [
+          0,
+          0.9179,
+          -0.3969
+        ]
+      },
+      "crown": 0.0912,
+      "shadow": 0.42,
+      "rider": {
+        "seat": [
+          0,
+          0.92,
+          -0.27
+        ],
+        "grip": [
+          0.26,
+          0.85,
+          0.35
+        ],
+        "peg": [
+          0.2,
+          0.36,
+          -0.29
+        ],
+        "scale": 0.95,
+        "lean": 54,
+        "knee": 0.5
+      }
+    },
+    "tris": 300002,
+    "farTris": 10822,
+    "notes": ""
+  },
+  {
+    "id": "s1000rr",
+    "file": "s1000rr.glb",
+    "far": "s1000rr-far.glb",
+    "bytes": 4034168,
+    "source": "bmw_s1000_rr.glb",
+    "identity": "BMW S 1000 RR, superbike",
+    "length": 2.039,
+    "width": 0.799,
+    "height": 1.168,
+    "wheelbase": 1.441,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0,
+        "y": 0.2901,
+        "z": 0.7205,
+        "r": 0.2901,
+        "w": 0.1168
+      },
+      {
+        "id": "rl",
+        "x": 0,
+        "y": 0.3083,
+        "z": -0.7205,
+        "r": 0.3083,
+        "w": 0.1988
+      }
+    ],
+    "materials": {
+      "paint": [
+        "vehicle_generic_smallspecmap_PRIMARY"
+      ],
+      "glass": [
+        "glass_500px"
+      ],
+      "head": [
+        "vehicle_generic_smallspecmap.024",
+        "vehicle_generic_smallspecmap.025"
+      ],
+      "tail": [
+        "rgbab60000ff"
+      ],
+      "rim": [
+        "vehicle_generic_smallspecmap_WHEEL"
+      ],
+      "tyre": [
+        "bmw_m1krr_tyres"
+      ]
+    },
+    "eye": [
+      0,
+      1.27,
+      -0.325
+    ],
+    "hood": [
+      0,
+      1.24,
+      0.05
+    ],
+    "bumper": [
+      0,
+      0.45,
+      0.961
+    ],
+    "bike": {
+      "steer": {
+        "p": [
+          0,
+          0.946,
+          0.454
+        ],
+        "axis": [
+          0,
+          0.9262,
+          -0.377
+        ]
+      },
+      "crown": 0.0994,
+      "shadow": 0.42,
+      "rider": {
+        "seat": [
+          0,
+          0.91,
+          -0.3
+        ],
+        "grip": [
+          0.325,
+          0.84,
+          0.345
+        ],
+        "peg": [
+          0.23,
+          0.37,
+          -0.305
+        ],
+        "scale": 0.95,
+        "lean": 49,
+        "knee": 0.5
+      }
+    },
+    "tris": 301206,
+    "farTris": 10934,
+    "notes": ""
+  },
+  {
+    "id": "cbr650r",
+    "file": "cbr650r.glb",
+    "far": "cbr650r-far.glb",
+    "bytes": 3787608,
+    "source": "honda_cbr650r.glb",
+    "identity": "Honda CBR650R, sports bike",
+    "length": 2.138,
+    "width": 0.804,
+    "height": 1.166,
+    "wheelbase": 1.45,
+    "wheels": [
+      {
+        "id": "fl",
+        "x": 0,
+        "y": 0.3013,
+        "z": 0.725,
+        "r": 0.3013,
+        "w": 0.1224
+      },
+      {
+        "id": "rl",
+        "x": 0,
+        "y": 0.3148,
+        "z": -0.725,
+        "r": 0.3148,
+        "w": 0.1859
+      }
+    ],
+    "materials": {
+      "paint": [],
+      "glass": [
+        "windows1"
+      ],
+      "head": [
+        "handc.001#front"
+      ],
+      "tail": [
+        "cb650fait2#rear",
+        "handc.001#rear"
+      ],
+      "rim": [
+        "bakablack.001",
+        "cm1_WHEEL"
+      ],
+      "tyre": [
+        "tire11",
+        "sidewall1"
+      ]
+    },
+    "eye": [
+      0,
+      1.31,
+      -0.34
+    ],
+    "hood": [
+      0,
+      1.24,
+      0.05
+    ],
+    "bumper": [
+      0,
+      0.45,
+      0.976
+    ],
+    "bike": {
+      "steer": {
+        "p": [
+          0,
+          0.957,
+          0.419
+        ],
+        "axis": [
+          0,
+          0.9063,
+          -0.4227
+        ]
+      },
+      "crown": 0.093,
+      "shadow": 0.42,
+      "rider": {
+        "seat": [
+          0,
+          0.92,
+          -0.3
+        ],
+        "grip": [
+          0.3,
+          0.92,
+          0.33
+        ],
+        "peg": [
+          0.23,
+          0.335,
+          -0.28
+        ],
+        "scale": 0.95,
+        "lean": 45,
+        "knee": 0.45
+      }
+    },
+    "tris": 308833,
+    "farTris": 9021,
     "notes": ""
   }
 ]

@@ -301,7 +301,7 @@ export class AudioDirector{
     this.simple?.run(active)
   }
   perspective(camera){
-    const inside=camera===4
+    const inside=camera===4&&!this.open
     if(this.inside===inside)return
     this.inside=inside
     const t=this.ac.currentTime
@@ -391,7 +391,9 @@ export class AudioDirector{
   // (formula, four-cylinder, single) keep their host's synthesized engine.
   enginePack(s,packet,camera){
     const entry=s.tune?garage[s.tune.slot]:null
-    const engine=entry?.engine??null
+    this.open=!!entry?.bike
+    if(this.open)this.bikeVoice(s,packet,entry)
+    const engine=this.open?null:entry?.engine??null
     if(engine!==this.packEngine){
       this.packEngine=engine
       this.packShare=0
@@ -405,6 +407,17 @@ export class AudioDirector{
     if(off!==!!this.packMuted){this.packMuted=off;this.packs.mute(off||this.pause)}
     this.packs.update({rpm:s.rpm,load:s.gear<0?0:s.throttle,redline:s.maxRPM,cut:packet[9],
       limiter:s.rpm>s.maxRPM*.985,interior:camera===4,paused:false})
+  }
+  // A motorcycle has a synthesized four-cylinder voice with a deep low end
+  // (powerBank in sonic-power.js) and no cabin, roof or wipers around the
+  // rider. The simulation idles every engine near 917 rpm. In top gear the
+  // redline is simply the top speed, so the limiter stays out of it.
+  bikeVoice(s,packet,entry){
+    const redline=s.maxRPM
+    packet[0]+=Math.max(0,entry.idle-917)*Math.max(0,1-s.rpm/redline)
+    packet[111]=entry.engine==='v4'?4:3
+    packet[112]=redline*(s.gear<entry.cfg.gears.length?1:1.02)
+    packet[14]=packet[38]=packet[39]=packet[40]=0
   }
   update(s){
     if(this.asleep||this.pause)return

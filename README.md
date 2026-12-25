@@ -18,17 +18,19 @@ Grand Velocity adds the following on top:
 
 - **Four-lane roads.** All four maps have two lanes each way, with a double solid centre line, broken lane lines and solid edge lines. Traffic cruises in both lanes, and the guardrails, tunnels, bridges, finish gantries and roadside scenery moved out with the road. The code is in `src/route.js` (`WIDEN`, `lateral`, `lanePoint`), `src/surface.js` and `src/traffic.js`.
 - **Three more maps.** Mesa Seca, a desert highway with cacti, sand houses, mesas and windmills. Col Blanc, a snowy mountain road with snow-laden forest, Christmas trees, frozen lakes, castles, cabins and igloos. Colline Verdi, a winding road over rolling green hills with wooded hilltops, lakes beside the road and four glTF tree models. See [Maps](#maps) below.
-- **35 more cars,** listed under [Cars](#cars) below. These are the glTF models from `vehicles/`, served from `public/models/cars/`, and you pick them in Pause → Change car. Each one is drawn with Strada's own lighting: shadow-mapped sun, sky bounce, the reflection probe and haze. Each also drives on its own power, weight, gearing, grip and drivetrain. The details are in `src/garage.js`, `src/glb-car.js` and `src/garage-cars.js`.
-- **Recorded engine sounds.** These are V12, V10, twin-turbo V8, flat-six and supercharged V8 packs in `public/audio/engines/`. The AMG GT3 and the classic Challenger borrow the supercharged V8 pack, and the M4, GT-R and GR Supra borrow the flat-six. The Bugatti W16s use the twin-turbo V8 pack, pitched down. The two formula cars (Audi R26 and Ferrari SF-26), the Dacia 1300 and the rickshaw use Strada's synthesized engine. The code is in `src/engine-packs.js`.
-- **Drift mode.** Press **G**, or pick Settings → Handling → Drift. The rear loosens under power, stability control backs off, and slides score points. Points chain while you keep sliding, and the multiplier grows up to ×5. A chain is banked once you straighten up, and contact loses it. The code is in `src/drift.js` and `src/chassis.js`.
-- **Nitro.** Hold Shift or ↑ for a boost of extra power and top speed, with blue flames from each car's own exhaust tips. The N₂O bar above the speedometer drains as you use it and refills while you drive, faster when sliding. On a touch screen, hold the NOS button; it opens the throttle as well. The code is in `src/chassis.js`, `src/nitro-flame.js` and `src/touch.js`.
+- **46 more vehicles (41 cars and 5 motorcycles),** listed under [Cars](#cars) below. These are the glTF models from `vehicles/`, served from `public/models/cars/`, and you pick them in Pause → Change car. Each one is drawn with Strada's own lighting: shadow-mapped sun, sky bounce, the reflection probe and haze. Each also drives on its own power, weight, gearing, grip and drivetrain. The details are in `src/garage.js`, `src/glb-car.js` and `src/garage-cars.js`.
+- **Motorcycles.** The five bikes are quick and planted. They dart across a lane in about 0.6 s, lean up to 43° the moment you steer, and their tyres never slide: not in the rain, under full braking or in Drift mode. Space works the rear brake. The bars and front wheel steer, both wheels spin, and the nitro flames come from each bike's own silencers. They are ridden by Deadpool, from `vehicles/deadpool_movie_model.glb`, leaning forward to the bars: tucked low on the sport bikes and more upright on the naked ones. The driver camera looks out from his eyes, and the hood camera looks over the bars and dash. The code is in `src/bike.js` (handling), `src/lean.js`, `src/rider.js` and `src/glb-car.js`.
+- **Recorded engine sounds.** These are V12, V10, twin-turbo V8, flat-six and supercharged V8 packs in `public/audio/engines/`. The AMG GT3, the classic Challenger and both Corvette Stingrays borrow the supercharged V8 pack, and the M4, GT-R and GR Supra borrow the flat-six. The Bugatti W16s use the twin-turbo V8 pack, pitched down. The two formula cars (Audi R26 and Ferrari SF-26), the Dacia 1300 and the rickshaw use Strada's synthesized engine. The motorcycles have a synthesized voice of their own, a high-revving inline-four or, for the Streetfighter, a V4, with a deep bass under it. The code is in `src/engine-packs.js` and, for the bikes, `src/sonic-power.js`.
+- **Easy drifting, for every car.** From about 50 km/h up to top speed, hold a direction and tap Space: the tail steps out, and the car holds the slide for as long as you steer. Steer the other way to swing it over, let go to straighten up. The front wheels countersteer by themselves, the car follows the road and keeps most of its speed, and the rear tyres leave smoke and black lines. A bend that is far too tight for the speed still carries you wide.
+- **Drift mode.** Press **G**, or pick Settings → Handling → Drift. Steering alone now starts a slide, even when pulling away, and slides score points. Points chain while you keep sliding, and the multiplier grows up to ×5. A chain is banked once you straighten up, and contact loses it. The code for both is in `src/powerslide.js`, `src/chassis.js` and `src/drift.js`.
+- **Nitro.** Hold Shift or ↑ for a boost of extra power and top speed, with blue flames from each car's own exhaust tips. The N₂O bar above the speedometer drains as you use it and refills while you drive, faster while a car slides. On a touch screen, hold the NOS button; it opens the throttle as well. The code is in `src/chassis.js`, `src/nitro-flame.js` and `src/touch.js`.
 - **Steady graphics.** The Graphics setting holds while you drive, so the picture no longer drops in quality when you accelerate. Settings → Adaptive resolution (off by default) lowers the resolution only when the frame rate falls. A stopped car no longer makes the picture shake: the anti-aliasing always resolves its jittered samples on a fixed grid while you drive (`src/optics.js`, `src/renderer.js`).
 - **Landscape lock.** A portrait view shows a rotate prompt and pauses the drive. On phones the first tap goes fullscreen and locks landscape, and the fullscreen button in the top-right quick bar turns fullscreen on and off. The code is in `src/landscape-lock.js` and `src/hud.js`.
 - **Car options.** Customise offers factory colours or custom paint (plus twin stripes on the SVJ), a gloss, satin or pearl finish, and factory, silver, bronze or graphite wheels.
 
 ## Cars
 
-Strada's own three cars, the Corsa 6S, Falco R and Strale 82, open the garage. Grand Velocity adds these 35:
+Strada's own three cars, the Corsa 6S, Falco R and Strale 82, open the garage. Grand Velocity adds these 46, 41 cars followed by 5 motorcycles:
 
 | # | Make | Car | Year | Engine | Power (hp) | Top speed (km/h) | Class |
 |---:|---|---|---|---|---:|---:|---|
@@ -67,8 +69,19 @@ Strada's own three cars, the Corsa 6S, Falco R and Strale 82, open the garage. G
 | 33 | BMW | M8 Competition Widebody | 2020 | 4.4 L V8, twin-turbo | 617 | 305 | Tuner |
 | 34 | Toyota | GR Supra ADRO Widebody | 2025 | 3.0 L inline-six, turbo | 382 | 250 | Tuner |
 | 35 | Ferrari | SF-26 | 2026 | 1.6 L V6, turbo hybrid | 1,000 | 350 | Formula |
+| 36 | Chevrolet | Corvette Stingray | 2014 | 6.2 L V8, naturally aspirated | 460 | 290 | Sports |
+| 37 | Chevrolet | Harlow's Corvette Stingray | 2020 | 6.2 L V8, tuned, widebody | 620 | 325 | Tuner |
+| 38 | Aston Martin | Vantage GTE | 2020 | 4.0 L V8, twin-turbo, race | 535 | 300 | Race |
+| 39 | BMW | M8 GTE | 2018 | 4.0 L V8, twin-turbo, race | 550 | 300 | Race |
+| 40 | Bugatti | Chiron Super Sport Yellow | 2022 | 8.0 L W16, quad-turbo | 1,578 | 320 | Hypercar |
+| 41 | Shelby · Ford | Mustang Super Snake (Tekken 8 livery) | 2026 | 5.0 L V8, supercharged | 830 | 290 | Muscle |
+| 42 | MV Agusta | Brutale 1000 Serie Oro | 2019 | 998 cc inline-four | 208 | 300 | Naked |
+| 43 | Ducati | Streetfighter V4 S | 2024 | 1,103 cc V4 | 208 | 290 | Naked |
+| 44 | Kawasaki | Ninja ZX-6R | 2024 | 636 cc inline-four | 129 | 260 | Supersport |
+| 45 | BMW | S 1000 RR | 2023 | 999 cc inline-four, ShiftCam | 207 | 303 | Superbike |
+| 46 | Honda | CBR650R | 2024 | 649 cc inline-four | 94 | 230 | Sport |
 
-The first three share one SVJ model in different builds. The figures are the in-game tune from `src/garage-cars.js`.
+The first three share one SVJ model in different builds. Numbers 42 to 46 are the motorcycles, ridden by Deadpool. The figures are the in-game tune from `src/garage-cars.js`.
 
 ## Maps
 
@@ -142,7 +155,7 @@ npm install
 npm run dev      # http://127.0.0.1:5173
 npm run build    # production build in dist/
 npm run preview  # serve dist/
-npm test         # 424 unit tests (Strada's 400 + the desert, winter and hills map checks)
+npm test         # 457 unit tests (Strada's 400 + checks of the added maps, the motorcycles and drifting)
 ```
 
 ## Controls
@@ -153,8 +166,8 @@ npm test         # 424 unit tests (Strada's 400 + the desert, winter and hills m
 | Shift (left or right) | Nitro boost |
 | S / ↓ | Brake, reverse |
 | A D / ← → | Steer |
-| Space | Handbrake (kicks the rear out in Drift mode) |
-| G | Drift mode on/off |
+| Space | Handbrake. With a direction held, it starts a drift; on a bike it is the rear brake |
+| G | Drift mode on/off: cars slide as you steer, and slides score points |
 | C | Camera: chase, far chase, hood, bumper, driver |
 | Q / E, B | Look left/right, look back |
 | X / Z | Paddle shift (with Paddles gearbox) |
@@ -174,12 +187,12 @@ Internet Download Manager and similar tools take over any browser request whose 
 
 ```
 src/                 game code (Strada + the Grand Velocity modules named above)
-public/models/       Strada's world and car data (.bin/.car), cars/ with the glTF cars and cars.json, trees/ with the hills tree models and trees.json
+public/models/       Strada's world and car data (.bin/.car), cars/ with the glTF cars, bikes, rider and cars.json, trees/ with the hills tree models and trees.json
 public/audio/        engine packs + CREDITS.txt (sources and licences)
 public/sound/        Strada's two music tracks
 server/              Strada's optional private-drive (two-player) worker; not needed to play
-tools/               Strada's asset checks, tools/model (glTF car and tree pipelines), tools/audio (engine packs)
-vehicles/            source glTF car models
+tools/               Strada's asset checks, tools/model (glTF vehicle, rider and tree pipelines), tools/audio (engine packs)
+vehicles/            source glTF car and bike models, and the rider
 objects/             source glTF tree models (Colline Verdi)
 legacy/              the earlier React version of Grand Velocity, and Strada's original README
 ```
@@ -189,5 +202,5 @@ legacy/              the earlier React version of Grand Velocity, and Strada's o
 - Strada (world, rendering, physics, audio engine, Strada cars and music): MIT, © 2026 Leonxlnx and Strada contributors.
 - three.js: MIT (`THREE-LICENSE.txt`). qrcode-generator: MIT (`QR-LICENSE.txt`).
 - Engine recordings: CC BY 3.0. The authors and links are in `public/audio/CREDITS.txt`.
-- The car models in `vehicles/` and the tree models in `objects/` belong to their respective authors.
+- The car, bike and rider models in `vehicles/` and the tree models in `objects/` belong to their respective authors.
 "# Grand-Velocity" 

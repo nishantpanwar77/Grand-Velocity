@@ -1,9 +1,12 @@
 import {lineup} from './motor.js'
 import {resetRide,sampleRide} from './ride.js'
 import {stepAero,stepBrakes} from './thermals.js'
+import {stepLean} from './lean.js'
+import {BIKE,fullTurn,leanPull,lineUp,mostTurn,paddle,steering,stepSide,stepTurn,walking} from './bike.js'
+import {SLIDE,drifting,slide} from './powerslide.js'
 import {bank,clamp,curve,grade,heading,mix,smooth,tunnelShade,LENGTH,CROWN} from './route.js'
 
-const {abs,atan,atan2,cos,exp,max,min,sign,sin,sqrt,tanh}=Math
+const {abs,atan,atan2,cos,exp,hypot,max,min,sign,sin,sqrt,tanh}=Math
 export const damp=(a,b,g,t)=>mix(a,b,1-exp(-g*t))
 const GRAVITY=9.81
 // Distances in metres, inertia per kg in m², redline speeds by gear in km/h.
@@ -97,7 +100,8 @@ function powertrain(s,cfg,dt){
   const idle=917+sin(8.7*s.time)*27+sin(14.5*s.time)*14+
     s.engineDamage*(sin(31.3*s.time)*65+sin(11.9*s.time)*42)
   const clutch=max(idle,idle+throttle*(2230+hand*2290)-speed*119)
-  const revFlare=s.tcs*210+hand*throttle*1248
+  // The driven wheels spin up a little in a drift, short of the limiter.
+  const revFlare=s.tcs*210+mix(hand*1248,clamp(.93*rev-coupled,0,540),s.drift)*throttle
   const paddle=s.manual&&!s.autopilot&&!s.wrecked&&!back
   const match=paddle&&s.downshift&&s.shift>0?sin(Math.PI*s.shift/s.shiftLength):0
   const rpm=s.wrecked?idle:clamp(max(clutch,coupled+revFlare+match*267),810,rev)
@@ -168,7 +172,7 @@ function axle(l,r,request,alpha,capacity,corner,priority,modulation,lock,braking
 
 export function resetChassis(s){
   Object.assign(s,{
-    vel:0,sideVel:0,lat:0,yaw:0,rot:0,steer:0,slide:0,angle:0,wheel:0,
+    vel:0,sideVel:0,lat:0,yaw:0,rot:0,steer:0,slide:0,angle:0,wheel:0,drift:0,
     gear:1,rpm:934,shift:0,shiftLength:0,request:0,downshift:false,driveLoad:0,throttle:0,brake:0,hand:0,reverseHold:0,
     brakeLight:0,reverseLight:0,frontWheel:0,rearWheel:0,
     pitch:0,roll:0,heave:0,shake:0,slip:0,camYaw:0,camRoll:0,lamps:0,
@@ -188,18 +192,24 @@ export function stepChassis(s,input,dt){
   const cfg=setupOf(s),car=s.tune?.spec??lineup[s.carId]
   const auto=s.autopilot,tour=s.assist==='tour'
   // Drift: a looser rear under power, a lazy stability control and more
-  // countersteer, so the car holds long slides without spinning out.
-  const drift=!auto&&s.assist==='drift'
+  // countersteer, so the car slides easily from a standstill. At speed every
+  // car can hold a drift (powerslide.js).
+  // A motorcycle's tyres never slide (bike.js), so it has no drift mode, and the
+  // handbrake control works its rear brake.
+  const bike=!!cfg.bike&&!s.wrecked
+  const drift=!auto&&!cfg.bike&&s.assist==='drift'
   const pilot=auto||tour
-  const hand=s.wrecked?0:clamp(+input.hand||0,0,1)
+  const grab=s.wrecked?0:clamp(+input.hand||0,0,1)
+  const hand=cfg.bike?0:grab
   const turn=s.wrecked?0:clamp(+input.turn||0,-1,1)
   const gas=s.wrecked?0:clamp(+input.throttle||0,0,1)
-  const stop=s.wrecked ? .83:clamp(+input.brake||0,0,1)
+  const pedal=s.wrecked ? .83:clamp(+input.brake||0,0,1)
+  const stop=bike?max(pedal,BIKE.rear*grab):pedal
   s.throttle=damp(s.throttle,gas,gas>s.throttle?19:31,dt)
   s.hand=damp(s.hand,hand,hand>s.hand?13:8,dt)
   s.brake=damp(s.brake,stop,26,dt)
   stepNitro(s,input,dt,gas)
-  s.angle=damp(s.angle,turn,auto?19:turn===0?13.4:turn*s.angle<0?11.2:7.8,dt)
+  s.angle=damp(s.angle,turn,bike?BIKE.input:auto?19:turn===0?13.4:turn*s.angle<0?11.2:7.8,dt)
   const u=s.vel,v=s.sideVel,r=s.rot,speed=abs(u)
   const slope=grade(s.d)
   const incline=bank(s.d)-2*CROWN*s.l
@@ -210,7 +220,7 @@ export function stepChassis(s,input,dt){
   const vertical=clamp(1+speed*speed*pitchGrade/GRAVITY,.69,1.251)
   s.normalG=damp(s.normalG,vertical,8,dt)
   s.lamps=tunnelShade(s.d)
-  const wet=s.wetness*(1-.54*s.lamps)
+  const wet=bike?0:s.wetness*(1-.54*s.lamps)
   const coefficient=car.grip*(1.274-.221*wet)*(pilot?1.065:1)
   stepAero(s,dt)
   const wingDown=s.ride.wingDownN/car.weight
@@ -231,27 +241,33 @@ export function stepChassis(s,input,dt){
   const beta=atan2(v,max(2.4,speed))
   const course=s.yaw+dir*beta
   const reverse=dir<0
-  const inputMax=min(speed*.887*cfg.lock/cfg.wb,grip*(pilot?1.06:drift?1.75:1.2)/max(3,speed))
+  const held=s.drift=drifting(s,{on:!auto&&!cfg.bike&&!s.wrecked&&!reverse&&s.gear>0,turn,loose:drift,speed,beta},dt)
+  const most=bike?mostTurn(speed,grip,cfg):0
+  const inputMax=bike?fullTurn(speed,most):min(speed*.887*cfg.lock/cfg.wb,grip*(pilot?1.06:drift?1.75:1.2)/max(3,speed))
   const preview=curve(s.d+u*(auto ? .138:.103))
   // Timed sectors deliberately leave most of each turn to the driver.
   const feed=auto?1:s.racing?(tour ? .281:drift?.07:.143):(tour ? .889:drift?.16:.436)
   const rFeed=preview*u*feed/max(.82,1-s.l*preview)
-  const straighten=clamp(speed*.53,.06,pilot?3.92:drift?1.05:2.89)
-  const headingError=clamp(course,-.47,.47)
+  const steer=bike?ride.steer=steering(s,speed):s.angle
+  const straighten=bike?lineUp(speed,steer):clamp(speed*.53,.06,pilot?3.92:drift?1.05:2.89)
+  const headingError=bike?course:clamp(course,-.47,.47)
   const aimAssist=reverse?0:(rFeed-straighten*headingError)
-  const demand=(s.angle+s.alignment)*inputMax*dir+(1-.727*s.hand)*aimAssist
-  const target=clamp(demand,-inputMax*1.215,inputMax*1.215)
+  const demand=(steer+s.alignment)*inputMax*dir+(1-.727*s.hand)*aimAssist
+  const manual=s.angle*cfg.lock
+  const target=bike?mix(clamp(demand,-most,most),paddle(s,cfg,gas,course),walking(speed)):clamp(demand,-inputMax*1.215,inputMax*1.215)
   const low=1-smooth(3,10,speed)
   // Geometric lock, slip compensation, then a stabilizing rack correction.
   const kinematic=atan(cfg.wb*target/max(.61,speed))*dir
   const slipComp=target*speed*.00176*dir
   const rateComp=clamp((target-r)*.098*dir,-.104,.104)
-  const manual=s.angle*cfg.lock
-  const desired=mix(kinematic+slipComp+rateComp,manual,low)
+  // A bike's front wheel points along the line it rolls on. Its rider turns the bars at walking pace.
+  // In a drift the front wheels point down the road, a little into the turn.
+  const desired=bike?mix(atan(cfg.wb*r/max(.61,speed))*dir,manual,walking(speed)):
+    mix(mix(kinematic+slipComp+rateComp,manual,low),atan2(v+a*r,max(6,speed))+.1*s.angle,held)
   // The driver can oppose a damaged rack. A fresh tie-rod strike reaches
   // the wheels even when the wreck has no steering input.
   s.steerDemand=clamp((s.wrecked?0:desired)+ride.rack,-cfg.lock,cfg.lock)
-  s.steer=damp(s.steer,s.steerDemand,19.5,dt)
+  s.steer=bike?s.steerDemand:damp(s.steer,s.steerDemand,19.5,dt)
   const sd=sin(s.steer),cd=cos(s.steer)
   const fwdFront=u*cd+(v+a*r)*sd
   const frontSlip=atan2(u*sd-(v+a*r)*cd,max(5.5,abs(fwdFront)))
@@ -262,16 +278,18 @@ export function stepChassis(s,input,dt){
   // friction to arrest lateral slip even with the brakes fully applied.
   const rolling=abs(v)>.31?min(1,speed/(.64*abs(v))):1
   const brakeDemand=brake*16.42*rolling
-  const fBias=mix(cfg.brakes,weightF,.536)
-  const stopF=brakeDemand*fBias*(1-ride.frontFade)
-  const serviceR=brakeDemand*(1-fBias)*(1-ride.rearFade)
-  const stopR=serviceR+s.hand*11*rolling
-  const driveF=drive*cfg.drive,driveR=drive*(1-cfg.drive)
-  const priority=brake>.052 ? .78:pilot ? .93:.79
-  const rearPriority=brake>.052 ? .968:priority
   // ABS backs pressure off before lock-up, retaining a steering margin
   // under full braking. Wet surfaces need a larger margin.
   const modulation=1-brake*(.058+.074*wet)
+  // A bike's brakes work each wheel by its load and stop short of what it holds, as does the throttle.
+  const within=(x,axleGrip)=>bike?clamp(x,-axleGrip*modulation*BIKE.edge,axleGrip*modulation*BIKE.edge):x
+  const fBias=bike?weightF:mix(cfg.brakes,weightF,.536)
+  const stopF=within(brakeDemand*fBias*(1-ride.frontFade),front)
+  const serviceR=within(brakeDemand*(1-fBias)*(1-ride.rearFade),rear)
+  const stopR=serviceR+s.hand*11*rolling
+  const driveF=drive*cfg.drive,driveR=within(drive*(1-cfg.drive),rear)
+  const priority=brake>.052 ? .78:pilot ? .93:.79
+  const rearPriority=brake>.052 ? .968:priority
   const [fl,fr,rl,rr]=ride.wheels
   const [fx0,fy0,lossF,splitF,shareF,frontUse]=axle(fl,fr,driveF-dir*stopF,frontSlip,
     capacity,cfg.corner,priority,modulation,0,stopF>abs(driveF))
@@ -282,8 +300,8 @@ export function stepChassis(s,input,dt){
   const ax=fx+fx1, ay=fy+fy1
   const groundX=-GRAVITY*(slope*cy+incline*sy)*smooth(0,1.6,speed)
   const groundY=GRAVITY*(slope*sy-incline*cy)*smooth(.37,3.5,speed)
-  const longitudinal=ax+groundX-dir*resistance
-  const lateral=ay+groundY
+  let longitudinal=ax+groundX-dir*resistance
+  let lateral=bike?groundY:ay+groundY
   // A wetter or softer right shoulder tugs the car to the right while
   // coasting. Under hard braking the higher-grip side can pull it back.
   // ABS and the steering assist damp the imbalance without removing it.
@@ -306,7 +324,13 @@ export function stepChassis(s,input,dt){
   // Stability control arrests a developing spin before the car can face
   // backwards in this road corridor, but leaves the driven axle free to slip.
   const arrest=smooth(maxSpin*.561,maxSpin,abs(s.yaw))*smooth(.2,3,speed)
-  let nextR=clamp(r+(yawAcc-sign(s.yaw)*arrest*14)*dt,-3.15,3.15)
+  let nextR=bike?stepTurn(r,target,dt):clamp(r+(yawAcc-sign(s.yaw)*arrest*14)*dt,-3.15,3.15)
+  if(held){
+    const to=slide(s,cfg,{speed:hypot(u,v),beta,course,grip,pull:drive,brake:brakeDemand,drag:resistance+GRAVITY*slope,gas:s.throttle})
+    longitudinal=mix(longitudinal,to.ahead,held)
+    lateral=mix(lateral,to.aside,held)
+    nextR=mix(nextR,r+(to.turn-r)*(1-exp(-SLIDE.body*dt)),held)
+  }
   // Integrate momentum in the original frame, then rotate it into the
   // new body frame. An Euler approximation to the rotation added kinetic
   // energy during high-rate spins, especially at the first contact.
@@ -314,12 +338,14 @@ export function stepChassis(s,input,dt){
   const ahead=u+longitudinal*dt,across=v+lateral*dt
   let nextU=ahead*c+across*sn
   let nextV=across*c-ahead*sn
+  // Both wheels of a bike roll along their own line: the tyres take whatever sideways push that needs.
+  if(bike)nextV=stepSide(nextV,b*nextR,dt)
   // At walking speed the longitudinal direction is governed by the clutch.
   if(u>=0&&s.gear>0&&nextU<0||u<=0&&s.gear<0&&nextU>0)nextU=0
   if(speed<.137&&gas<.01&&s.reverseHold<=.39)nextU=0
-  if((s.hand>.73||hand>.78)&&speed<.31)nextU=0
+  if((s.hand>.73||grab>.78)&&speed<.31)nextU=0
   if(s.wrecked&&speed<.171||s.d===0&&nextU<0)nextU=0
-  if(speed<7){
+  if(speed<7&&!bike){
     const slowR=nextU*Math.tan(s.steer)/cfg.wb
     // At low road speed the tyres follow the rack only once lateral
     // velocity and rotation are also close to the rolling solution.
@@ -332,7 +358,7 @@ export function stepChassis(s,input,dt){
   // Static friction cancels the brake reaction of a turned, parked
   // wheel. A real lateral impact still moves the body out of this state.
   if(nextU===0&&abs(v)<.07&&abs(r)<.065)nextR=nextV=0
-  nextV*=exp(-(arrest*7.3+(s.wrecked ? .14:0))*dt)
+  nextV*=exp(-(arrest*(1-held)*7.3+(s.wrecked ? .14:0))*dt)
   s.vel=clamp(nextU,min(-12.1,u),max(u,car.speed*(1+NOS.top*(s.nosPush||0))/3.6))
   s.sideVel=clamp(nextV,-39,39)
   s.rot=nextR
@@ -355,7 +381,7 @@ export function stepChassis(s,input,dt){
   s.frontWheel=(s.frontWheel+frontSpeed*dt)%(Math.PI*2)
   s.rearWheel=(s.rearWheel+rearSpeed*dt)%(Math.PI*2)
   s.wheel=s.rearWheel
-  const boost=max(lossF,lossR)
+  const boost=max(lossF,lossR)*(1-held)
   s.abs=damp(s.abs,brake>.28&&speed>3?clamp(boost*2.6,0,1):0,23,dt)
   s.tcs=damp(s.tcs,brake<.1&&gas>.1&&s.hand<.5&&speed>.18?clamp(boost*1.6,0,1):0,15,dt)
   const slip=max(abs(rearSlip),abs(frontSlip))
@@ -397,6 +423,14 @@ export function suspension(s,dt){
   spring(s,'heave','heaveRate',heave,248,9.5,rate,dt,-.046,.044)
   s.camYaw=damp(s.camYaw,clamp(s.yaw-.39*s.slide,-.623,.623),7.52,dt)
   s.camRoll=damp(s.camRoll,clamp(s.ay*.00107,-.032,.032),5.41,dt)
+  // A motorcycle (glb-car.js draws it) banks into the turn instead of rolling out of it.
+  if(cfg.bike){
+    ride.lean=stepLean(ride.lean||0,s.wrecked?0:leanPull(s),s.vel,dt)
+    // His head follows a moment later (glb-car.js), and so does the camera behind him:
+    // it trails to the side, so the bike is seen to dart across (renderer.js).
+    ride.gaze=damp(ride.gaze||0,ride.lean,BIKE.gaze,dt)
+    ride.trail=((ride.trail||0)-s.lat*dt)*exp(-BIKE.trail*dt)
+  }
   const scrape=s.scrape*.018*sin(s.time*62.9)
   s.shake=s.damage*.064*sin(s.time*82.3)+scrape+ride.vibration
 }

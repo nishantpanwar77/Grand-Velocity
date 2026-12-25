@@ -3,7 +3,8 @@
 // Tip positions were measured from orthographic rear views of every model
 // (exit plane = rear-most point of each tip's rim). glTF cars use the model's
 // own frame (+X = car's left, rear = -Z); the Strada hosts use the Motor frame
-// (+X = car's right, rear = +Z). side:true tips exit through the sills.
+// (+X = car's right, rear = +Z). side:true tips exit through the sills; rise tilts the flame up
+// for an upswept motorcycle silencer (height gained per metre back).
 import * as T from 'three'
 
 export const EXHAUSTS={
@@ -32,6 +33,31 @@ export const EXHAUSTS={
   'strada1':{r:0.065,tips:[[0.478,0.477,2.368],[-0.478,0.477,2.368]]},
   'strada2':{r:0.04,tips:[[0.567,0.19,2.185],[-0.567,0.19,2.185],[0.46,0.19,2.19],[-0.46,0.19,2.19]]},
   'amg-gt3':{r:0.045,side:true,tips:[[1.006,0.22,-0.23],[-1.006,0.22,-0.23]]},
+  'zonda-cinque':{r:0.03,tips:[[0.044,0.587,-2.035],[-0.044,0.587,-2.035],[0.044,0.505,-2.055],[-0.044,0.505,-2.055]]},
+  'huayra':{r:0.033,tips:[[0.047,0.75,-2.09],[-0.047,0.75,-2.09],[0.046,0.656,-2.11],[-0.046,0.656,-2.11]]},
+  'chiron-ss':{r:0.045,tips:[[0.456,0.364,-2.44],[-0.456,0.364,-2.44],[0.46,0.254,-2.44],[-0.46,0.254,-2.44]]},
+  'bolide':{r:0.055,tips:[[0.107,0.67,-2.12],[-0.107,0.67,-2.12],[0.108,0.543,-2.06],[-0.108,0.543,-2.06]]},
+  'sf90':{r:0.055,tips:[[0.24,0.617,-2.03],[-0.24,0.617,-2.03]]},
+  'lykan':{r:0.045,tips:[[0.093,0.361,-2.13],[-0.093,0.361,-2.13]]},
+  'lykan-halloween':{r:0.045,tips:[[0.094,0.376,-2.105],[-0.094,0.376,-2.105]]},
+  'viper-acr':{r:0.045,side:true,tips:[[0.89,0.2,-0.69],[-0.89,0.2,-0.69]]},
+  'bmw-m8':{r:0.05,tips:[[0.375,0.25,-2.5],[-0.375,0.25,-2.5],[0.552,0.245,-2.48],[-0.552,0.245,-2.48]]},
+  'supra-adro':{r:0.055,tips:[[0.55,0.251,-2.1],[-0.55,0.251,-2.1]]},
+  'ferrari-sf26':{r:0.045,tips:[[0,0.565,-1.95]]},
+  'corvette-stingray':{r:0.045,tips:[[0.058,0.35,-2.17],[-0.058,0.35,-2.17],[0.175,0.35,-2.175],[-0.175,0.35,-2.175]]},
+  'corvette-harlow':{r:0.04,tips:[[0.685,0.275,-2.1],[-0.685,0.275,-2.1],[0.8,0.27,-2.03],[-0.8,0.27,-2.03]]},
+  // The GTE models have no pipes: the real cars exit through the sills ahead of the rear wheels.
+  'vantage-gte':{r:0.05,side:true,tips:[[1.0,0.15,-0.94],[-1.0,0.15,-0.94]]},
+  'm8-gte':{r:0.05,side:true,tips:[[0.985,0.15,-0.97],[-0.985,0.15,-0.97]]},
+  'chiron-ss-yellow':{r:0.04,tips:[[0.435,0.415,-2.45],[-0.435,0.415,-2.45],[0.435,0.32,-2.45],[-0.435,0.32,-2.45]]},
+  'shelby-super-snake':{r:0.05,tips:[[0.62,0.32,-2.33],[-0.62,0.32,-2.33]]},
+  // Motorcycles: the Brutale's model has its stacked silencers on both sides, the Streetfighter's belly
+  // silencer has an outlet each side of the tyre, the others have one silencer on the right.
+  'brutale-1000':{r:0.03,rise:0.2,tips:[[0.165,0.73,-0.65],[-0.165,0.73,-0.65],[0.205,0.66,-0.63],[-0.205,0.66,-0.63]]},
+  'streetfighter-v4s':{r:0.03,tips:[[0.105,0.21,-0.37],[-0.105,0.21,-0.37]]},
+  'ninja-zx6r':{r:0.035,rise:0.35,tips:[[-0.22,0.5,-0.83]]},
+  's1000rr':{r:0.035,rise:0.3,tips:[[-0.24,0.59,-0.8]]},
+  'cbr650r':{r:0.03,rise:0.15,tips:[[-0.16,0.28,-0.46]]},
 }
 
 const vertexShader=/*glsl*/`
@@ -118,7 +144,7 @@ export class NitroFlame extends T.Mesh{
       const [x,y,z]=tip
       // Rear tips blow straight back (glTF -Z, Strada +Z); sill exits blow out and back.
       const back=frame==='strada'?1:-1
-      const dir=spec.side?new T.Vector3(Math.sign(x),0,back*.45).normalize():new T.Vector3(0,-.04,back).normalize()
+      const dir=spec.side?new T.Vector3(Math.sign(x),0,back*.45).normalize():new T.Vector3(0,spec.rise??-.04,back).normalize()
       const quad=(kind,s)=>{
         const base=origin.length/3
         for(const [cx,cy] of kind?[[-1,-1],[1,-1],[1,1],[-1,1]]:[[-1,0],[1,0],[1,1],[-1,1]]){

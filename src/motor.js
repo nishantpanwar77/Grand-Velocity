@@ -468,6 +468,8 @@ export class Motor extends T.Group{
     this.updateCabin?.(steer,pitch,roll)
     this.shell.rotation.set(pitch,0,roll)
     this.shell.position.y=heave
+    this.lean=ride?.lean||0 // a motorcycle's bank angle (lean.js), drawn by its glTF skin
+    this.gaze=ride?.gaze||0 // and its rider's head, a moment later
     this.params.brake.value=brake
     this.params.lamps.value=light
     this.params.reverse.value=reverse?1:0

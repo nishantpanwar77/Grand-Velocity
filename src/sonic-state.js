@@ -70,10 +70,11 @@ export async function readSurface(maps){
 // Slots 41–49 hold river, foam, pan, pitch, wind, shore, lift, car and stays.
 // 21–28, 50–61 are five 4-float traffic voices, with their identities,
 // load and slip in 62–81. 82–101 describe the driveline, tyre contact
-// and aero. 102–110 carry mechanical damage and wheel rates.
+// and aero. 102–110 carry mechanical damage and wheel rates. 111 and 112
+// are zero for a car: the director sets a motorcycle's voice and redline.
 export class SonicState{
   constructor(){
-    this.packet=new Float32Array(111)
+    this.packet=new Float32Array(113)
     this.sites=new Roadside()
     this.packet[0]=926
     this.packet[10]=this.packet[19]=this.packet[44]=1
@@ -217,6 +218,7 @@ export class SonicState{
     p[108]=vel*(1-.075*s.abs+.081*s.tcs)*(1-s.hand)/(cfg.radius*2*Math.PI)
     p[109]=clamp((s.ride?.vibration||0)*125,-1,1)
     p[110]=s.competing?1:0
+    p[111]=p[112]=0
     p[35]=p[36]=0
     if(this.village){
       for(const basin of basins){

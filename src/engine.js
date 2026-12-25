@@ -19,12 +19,13 @@ export class MotorSynth{
     this.r=1/sampleRate
     this.cars=bank.cars
     this.id=0
+    this.voice=0
     this.power=new Power(sampleRate,bank)
     this.surface=new Surface(sampleRate,bank)
     this.traffic=new Traffic(sampleRate,bank)
     this.weather=new Weather(sampleRate,bank)
     this.field=new Field(sampleRate,bank)
-    this.target=new Float32Array(111)
+    this.target=new Float32Array(113)
     this.target[0]=926
     this.target[10]=this.target[19]=this.target[44]=1
     this.val=this.target.slice()
@@ -60,10 +61,15 @@ export class MotorSynth{
     if(this.envelope<.0001)this.val.set(data)
     if(data[40]&&data[40]!==this.target[40]&&this.control&&this.envelope>.17)this.weather.reverse(data[40])
     const id=data[29]|0
-    if(id!==this.id&&this.cars[id]){
-      this.id=id
-      this.power.select(id)
+    if(this.pGlass[id])this.id=id
+    // A motorcycle has a voice and a rev limit of its own. The host car in
+    // slot 29 still sets the cabin around the microphone.
+    const voice=data[111]|0||this.id
+    if(voice!==this.voice&&this.cars[voice]){
+      this.voice=voice
+      this.power.select(voice)
     }
+    this.power.top=data[112]||this.power.car.rpm
     this.target.set(data)
   }
   quiet(){

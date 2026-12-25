@@ -82,6 +82,37 @@ vec3 localLight(vec3 w,vec3 p,vec3 axis,float brake,float lamps,float grain,vec4
   float project=smoothstep(-overlap,overlap,q.x);
   float rear=smoothstep(-.446,.446,q.x);
   return tail*mix(bulbs.z,bulbs.w,rear)+head*cone*mix(bulbs.x,bulbs.y,project);
+}
+// The player on a motorcycle. cycle: 1 (0 in a car), the sine of its lean to
+// the right, and how far the tail lamp sits behind the middle of the bike.
+// Both tyres stand on one line; the engine and the rider swing out over the
+// road as they bank, and a single lamp shines at each end.
+uniform vec3 cycle;
+vec3 cycleLight(vec3 w,float lamps,float grain,out float ao){
+  vec3 delta=w-playerPos;
+  vec2 side=vec2(-playerDir.z,playerDir.x);
+  vec2 q=vec2(dot(delta.xz,side),dot(delta.xz,playerDir.xz));
+  float lean=cycle.y;
+  float tyres=(1.-smoothstep(.03,.17,abs(q.x)))*(1.-smoothstep(.05,.31,abs(abs(q.y)-.71)));
+  vec2 hull=vec2(abs(q.x-lean*.36)-.05-.15*abs(lean),abs(q.y)-.55);
+  float belly=1.-smoothstep(0.,.47,length(max(hull,vec2(0.))));
+  ao=(1.-.67*tyres)*(1.-.61*belly);
+  // Sweep the sun's shadow from the tyres up to the rider's shoulders. It
+  // narrows along the bike and softens the further it falls from the wheels.
+  vec2 light=vec2(dot(sun.xz,side),dot(sun.xz,playerDir.xz));
+  vec2 reach=vec2(lean*1.3,0.)-light*2.2;
+  float up=clamp(dot(q,reach)/max(.01,dot(reach,reach)),0.,1.);
+  vec2 gap=abs(q-reach*up)-mix(vec2(.04,.79),vec2(.17,.14),up);
+  float shade=1.-smoothstep(0.,mix(.14,.45,up),length(max(gap,vec2(0.))));
+  ao*=1.-.507*(1.-under)*(1.-rainCloud)*shade*(1.-.31*up);
+  float r=q.x-lean*.6+grain*.08;
+  float fall=exp(-abs(q.y+cycle.z)*1.46);
+  float streak=exp(-abs(q.y+cycle.z+.394)*.596-r*r*23.42);
+  vec3 tail=vec3(1.,.049,.021)*(fall*exp(-r*r*4.)+.39*streak)*(.021+.166*lamps+.591*brakePower);
+  vec3 head=vec3(1.,.943,.788)*(.088+.56*lamps);
+  float cone=smoothstep(1.1,3.8,q.y)*(1.-smoothstep(5.,34.,q.y))*exp(-r*r/(.27+q.y*q.y*.037));
+  vec4 bulbs=lampOutput[0];
+  return tail*.5*(bulbs.z+bulbs.w)+head*cone*.5*(bulbs.x+bulbs.y);
 }`
 const roadFrag=lanes+/*glsl*/`
 uniform sampler2D chip,weather,mirrorMap;
@@ -212,7 +243,9 @@ void main(){
   base*=1.-.15*seal;
   float occlusion=1.-.44*smoothstep(3.96,4.588,rim)-.109*shoulder;
   float ao;
-  vec3 artificial=localLight(P,playerPos,playerDir,brakePower,max(inside,lampsOn),grain,lampOutput[0],ao);
+  vec3 artificial;
+  if(cycle.x>.5)artificial=cycleLight(P,max(inside,lampsOn),grain,ao);
+  else artificial=localLight(P,playerPos,playerDir,brakePower,max(inside,lampsOn),grain,lampOutput[0],ao);
   if(crashLight.w>0.){
     vec3 q=crashLight.xyz-P;
     artificial+=vec3(1.,.317,.059)*crashLight.w*.63/(.31+dot(q,q));

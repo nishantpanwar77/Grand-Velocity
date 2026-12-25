@@ -14,6 +14,7 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+import {RIDER_FILE,poseRider} from './rider.js'
 
 const BASE='./models/cars/'
 let listing=null
@@ -34,11 +35,26 @@ function scene(file){
   }
   return p
 }
+// A motorcycle's rider: one character file shared by every bike (rider.js poses it per bike).
+const BAR_SHARE=.6,BAR_LOCK=.4 // a bike's bar angle: share of the host car's front-wheel angle, and its lock (rad)
+const VIEW_ROLL=.5 // share of the bike's lean that tilts the horizon from the saddle, hood and bumper cameras
+const riders=new WeakMap() // bike template → rider template
+const posed=new Map() // bike id → posed rider meshes, baked once and shared by the skin and its reflection
+function riderParts(info,template){
+  let parts=posed.get(info.id)
+  if(!parts){
+    parts=poseRider(template,info.bike.rider).children.map(m=>({geometry:m.geometry,material:m.material,name:m.name}))
+    posed.set(info.id,parts)
+  }
+  return parts
+}
 /** the full model and the light one used for the puddle reflection */
 export async function loadCar(id){
   const info=(await carManifest()).get(id)
   if(!info)throw Error('Car '+id+' is missing from cars.json')
-  const [full,far]=await Promise.all([scene(info.file),info.far?scene(info.far).catch(()=>null):null])
+  const [full,far,rider]=await Promise.all([scene(info.file),info.far?scene(info.far).catch(()=>null):null,
+    info.bike?.rider?scene(RIDER_FILE).catch(()=>null):null])
+  if(rider)for(const t of [full,far])if(t)riders.set(t,rider)
   return {info,full,far:far||full}
 }
 
@@ -49,10 +65,35 @@ varying vec2 vUv;
 varying vec3 vTint;
 #endif
 uniform mat3 mapTransform;
+#ifdef RIDER
+attribute vec2 limb; // rider.js: x forearm and hand, y how far it goes with the bars
+uniform vec3 riderSeat,barHead,barAxis;
+uniform float barTurn,gloves;
+varying float vSeen;
+vec3 withBars(vec3 v,float a){
+  float c=cos(a);
+  return v*c+cross(barAxis,v)*sin(a)+barAxis*(dot(barAxis,v)*(1.-c));
+}
+#endif
 void main(){
-  vec4 w=modelMatrix*vec4(position,1.);
+  vec3 at=position,facing=normal;
+#ifdef RIDER
+  vSeen=1.;
+  // From the saddle a rider sees only his own forearms and gloves; his elbows drop out of the frame, where
+  // the sleeves end. The driver and hood cameras sit within a metre or so of the seat, every chase and
+  // garage camera much further out.
+  if(distance(cameraPosition,(modelMatrix*vec4(riderSeat,1.)).xyz)<1.4){
+    float elbow=limb.x*(1.-limb.y);
+    vSeen=limb.x*gloves;
+    at+=vec3(sign(at.x)*.06,-.33,-.1)*elbow;
+  }
+  float turn=barTurn*limb.y;
+  at=withBars(at-barHead,turn)+barHead;
+  facing=withBars(facing,turn);
+#endif
+  vec4 w=modelMatrix*vec4(at,1.);
   vWorld=w.xyz;
-  vNormal=mat3(modelMatrix)*normal;
+  vNormal=mat3(modelMatrix)*facing;
   vUv=(mapTransform*vec3(uv,1.)).xy;
 #ifdef USE_COLOR
   vTint=pow(max(color.rgb,vec3(0.)),vec3(.4545));
@@ -73,6 +114,9 @@ varying vec2 vUv;
 #ifdef USE_COLOR
 varying vec3 vTint;
 #endif
+#ifdef RIDER
+varying float vSeen;
+#endif
 float pow5(float t){float q=t*t;return q*q*t;}
 #ifdef USE_NORMAL
 vec3 bumped(vec3 P,vec3 N,vec3 m,float face){
@@ -87,6 +131,9 @@ vec3 bumped(vec3 P,vec3 N,vec3 m,float face){
 }
 #endif
 void main(){
+#ifdef RIDER
+  if(vSeen<.95)discard; // a clean cut below the elbow
+#endif
   vec3 P=vWorld,V=normalize(cameraPosition-P);
   vec3 N=normalize(vNormal);
   float face=gl_FrontFacing?1.:-1.;
@@ -291,12 +338,64 @@ export class Skin extends T.Group{
       const r=info.wheels?.find(x=>x.id===id)?.r||y||.34
       return {pivot,spin:w,r,y}
     })
+    if(info.bike)this.motorcycle(info.bike,car,axle,riders.get(template))
     if(!mirror){
       if(this.svj)this.addTailBlades(car)
       else if(!this.lamps.some(l=>l.role==='tail')&&info.tailPoints?.length)this.addTailPoints(car,info.tailPoints)
       this.addBlob(info)
     }
     this.layer(mirror?8:2)
+  }
+  // A motorcycle banks into turns as one piece, rolling on its round tyre crowns, so both tyres stay
+  // on the road; the fork, bars and front wheel turn about the raked steering head; it carries the
+  // shared rider, posed for this bike (rider.js). The host car's physics stay underneath.
+  motorcycle(bike,car,axle,riderTemplate){
+    const bank=this.bank=new T.Group()
+    bank.add(this.tilt,axle)
+    this.add(bank)
+    // Tyre marks and spray (contact-trails.js) come from two wheels in line, +z to the rear.
+    this.wheelbase={single:true,front:-this.info.wheelbase/2,rear:this.info.wheelbase/2}
+    if(bike.steer){
+      const p=new T.Vector3(...bike.steer.p)
+      this.steerAxis=new T.Vector3(...bike.steer.axis)
+      const head=(node,parent)=>{
+        const g=new T.Group();g.position.copy(p);parent.add(g)
+        if(node){node.position.sub(p);g.add(node)}
+        return g
+      }
+      this.bars=head(car.getObjectByName('steer'),car)
+      const front=this.wheels[2]
+      if(front){this.fork=head(front.pivot,axle);front.y=front.pivot.position.y}
+    }
+    if(riderTemplate&&bike.rider){
+      const g=new T.Group(),mats=new Map()
+      // the puddle reflection always shows all of him
+      const rider={riderSeat:{value:this.mirror?new T.Vector3(0,1e4,0):new T.Vector3(...bike.rider.seat)},
+        barHead:{value:new T.Vector3(...bike.steer?.p??[0,1,0])},barAxis:{value:this.steerAxis??new T.Vector3(0,1,0)},
+        barTurn:this.barTurn={value:0},gloves:this.gloves={value:1}}
+      g.name='Rider'
+      for(const part of riderParts(this.info,riderTemplate)){
+        let m=mats.get(part.material)
+        if(!m){
+          m=this.material(part.material,'plain')
+          m.defines.RIDER=1
+          Object.assign(m.uniforms,rider)
+          mats.set(part.material,m)
+        }
+        const mesh=new T.Mesh(part.geometry,m)
+        mesh.name=part.name
+        g.add(mesh)
+      }
+      this.body.add(g)
+      this.rider=g
+    }
+    // The driver, hood and bumper cameras are carried by the bike as it banks (renderer.js reads their places
+    // from info every frame): this skin keeps its own copy of the entry, with the upright places set aside.
+    if(!this.mirror){
+      this.mounts=['eye','hood','bumper'].filter(k=>this.info[k]).map(k=>[k,this.info[k]])
+      this.info={...this.info}
+      for(const [k,at] of this.mounts)this.info[k]=at.slice()
+    }
   }
   layer(n){this.traverse(o=>o.layers.set(n))}
   material(src,role){
@@ -400,7 +499,8 @@ export class Skin extends T.Group{
     }
     g.putImageData(img,0,0)
     const tex=new T.CanvasTexture(c)
-    const blob=new T.Mesh(new T.PlaneGeometry(info.width*1.02,info.length*1.01),new T.MeshBasicMaterial({map:tex,
+    // a motorcycle's shadow is narrow: about its tyres and engine, not its handlebar width
+    const blob=new T.Mesh(new T.PlaneGeometry(info.bike?info.bike.shadow??.42:info.width*1.02,info.length*1.01),new T.MeshBasicMaterial({map:tex,
       transparent:true,depthWrite:false,blending:T.CustomBlending,blendEquation:T.AddEquation,
       blendSrc:T.ZeroFactor,blendDst:T.SrcColorFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,
       polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}))
@@ -438,17 +538,51 @@ export class Skin extends T.Group{
     }
     this.stripeSet.visible=true
   }
-  /** copy the hidden host's pose: body motion, wheels and lamps */
-  follow(host){
-    const shell=host.shell
-    this.tilt.rotation.copy(shell.rotation)
+  /** a motorcycle's bank (host.lean, + = right, from lean.js), pitch, steering and contact shadow */
+  lean(host){
+    const crown=this.info.bike.crown||0,lean=host.lean||0,phi=-lean
+    this.bank.rotation.z=phi
+    this.bank.position.set(crown*Math.sin(phi),crown*(1-Math.cos(phi)),0)
+    // the bank replaces the car's body roll; pitch still comes from the host's suspension
+    this.tilt.rotation.set(host.shell.rotation.x,0,0)
+    const fl=host.rims[2],fr=host.rims[3]
+    if(this.steerAxis&&fl&&fr){
+      // the host steers a longer wheelbase: the bike turns the same circle with less lock
+      const turn=Math.max(-BAR_LOCK,Math.min(BAR_LOCK,(fl.rotation.y+fr.rotation.y)*.5*BAR_SHARE))
+      this.bars.quaternion.setFromAxisAngle(this.steerAxis,turn)
+      this.fork?.quaternion.copy(this.bars.quaternion)
+      if(this.barTurn)this.barTurn.value=turn // his hands go with the bars
+    }
+    if(this.blob){
+      // under the leaning bike and rider: toward the inside of the turn and wider
+      const k=Math.sin(lean)
+      this.blob.position.x=.4*k
+      this.blob.scale.x=1+1.4*Math.abs(k)
+    }
+    // The cameras on the bike swing about the tyre crown with it (model space: +X is the bike's left). The
+    // horizon tilts by a part of the lean, as a rider holds his head between the bike's lean and level.
+    this.viewRoll=-(host.gaze||0)*VIEW_ROLL
+    const c=Math.cos(phi),s=Math.sin(phi)
+    for(const [k,[x,y,z]] of this.mounts??[]){
+      const at=this.info[k]
+      at[0]=x*c+(y-crown)*s
+      at[1]=crown-x*s+(y-crown)*c
+      at[2]=z
+    }
+  }
+  /** copy the hidden host's pose: body motion, wheels and lamps; gloves: show a rider's own hands to him */
+  follow(host,gloves=true){
+    const shell=host.shell,bike=this.bank
+    if(this.gloves)this.gloves.value=gloves?1:0
+    if(bike)this.lean(host)
+    else this.tilt.rotation.copy(shell.rotation)
     this.tilt.position.y=shell.position.y
     for(let i=0;i<4;i++){
       const w=this.wheels[i],rim=host.rims[i]
       if(!w||!rim)continue
       const hub=rim.userData
       w.pivot.position.y=w.y+rim.position.y-hub.radius
-      w.pivot.rotation.y=i>1?rim.rotation.y:0
+      w.pivot.rotation.y=i>1&&!bike?rim.rotation.y:0
       if(w.spin)w.spin.rotation.x=-rim.rotation.x*hub.radius/w.r
     }
     const hp=host.params,brake=hp.brake.value,lamps=hp.lamps.value,reverse=hp.reverse.value

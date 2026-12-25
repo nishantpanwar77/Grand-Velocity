@@ -75,6 +75,21 @@ export function smooth(a,b,x){
   const f=clamp((x-a)/(b-a),0,1)
   return f*f*(3-2*f)
 }
+// From the middle of the road to the rail or kerb on one side (true metres).
+export function roadWidth(d,side,rails){
+  const deck=blend(d,bridges,6)
+  const tunnel=blend(d,tunnels,7)
+  // Without a lakeside barrier the open roads are kerbed on both sides.
+  const ordinary=side<0&&alpine?RAIL-.033:PAVE+.135
+  // Layout widths, moved out with the kerbs and rails to the four-lane road.
+  return WIDEN+ordinary+deck*(PAVE+.057-ordinary)+tunnel*(4.405-ordinary)+(rails?.offset(d,side)??0)
+}
+/** the narrowest the road gets on that side over the next `reach` metres: tunnels and bridges take a little off it */
+export function widthAhead(d,side,rails,reach){
+  let width=roadWidth(d,side,rails)
+  for(let i=1;i<5;i++)width=Math.min(width,roadWidth(d+reach*i*.25,side,rails))
+  return width
+}
 export function blend(d,list,pad){
   const m=ranges(d,list,pad)
   return m?smooth(-pad,0,Math.min(d-m[0],m[1]-d)):0

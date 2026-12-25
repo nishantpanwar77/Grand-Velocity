@@ -256,7 +256,7 @@ async function processCar(cfg) {
     const cands0 = [];
     for (const c of comps) {
       const dx = c.b.mx[0] - c.b.mn[0], dy = c.b.mx[1] - c.b.mn[1], dz = c.b.mx[2] - c.b.mn[2];
-      if (dy < 0.05 * Lz || dy > 0.3 * Lz) continue;
+      if (dy < 0.05 * Lz || dy > (cfg.bike ? 0.4 : 0.3) * Lz) continue;
       if (Math.abs(dy - dz) / Math.max(dy, dz) > 0.12) continue;
       if (dx > 0.9 * dy) continue;
       if (c.b.mn[1] > all.mn[1] + 0.08 * Lz) continue;
@@ -288,7 +288,7 @@ async function processCar(cfg) {
     const corners = {};
     const centreTol = 0.12 * ext[0];
     for (const k of cands) {
-      const side = cfg.trike && Math.abs(k.cx - xMid) < centreTol ? 'c' : k.cx > xMid ? 'l' : 'r';
+      const side = cfg.bike || cfg.trike && Math.abs(k.cx - xMid) < centreTol ? 'c' : k.cx > xMid ? 'l' : 'r';
       const end = k.cz > zMid ? 'f' : 'r';
       const key = end + side;
       if (!corners[key] || k.d > corners[key].d) corners[key] = k;
@@ -309,7 +309,7 @@ async function processCar(cfg) {
   wheels.sort((a, b) => WHEEL_IDS.indexOf(a.id) - WHEEL_IDS.indexOf(b.id));
   log('wheels (src):', wheels.map(w => `${w.id} c=(${r4(w.x)},${r4(w.y)},${r4(w.z)}) r=${r4(w.r)} w=${r4(w.w)} ${w.mat || ''}`).join(' | '));
   const front = wheels.filter(w => w.id[0] === 'f'), rear = wheels.filter(w => w.id[0] === 'r');
-  if (!front.length || !rear.length || wheels.length < (cfg.trike ? 3 : 4)) throw new Error('wheel detection failed: ' + wheels.map(w => w.id).join(','));
+  if (!front.length || !rear.length || wheels.length < (cfg.bike ? 2 : cfg.trike ? 3 : 4)) throw new Error('wheel detection failed: ' + wheels.map(w => w.id).join(','));
   const avg = (a, k) => a.reduce((s, w) => s + w[k], 0) / a.length;
 
   // ---------------------------------------------------------------- 5. level tyre contact, scale to wheelbase, centre
@@ -326,6 +326,7 @@ async function processCar(cfg) {
   const T = [pairsX, Math.min(...wheels.map(w => w.y - w.r)), (avg(front, 'z') + avg(rear, 'z')) / 2];
   for (const w of wheels) { w.x = (w.x - T[0]) * S; w.y = (w.y - T[1]) * S; w.z = (w.z - T[2]) * S; w.r *= S; w.w *= S; }
   if (cfg.trike) for (const w of front) w.x = 0;
+  if (cfg.bike) for (const w of wheels) w.x = 0;
   // ground every wheel exactly (radius = centre height) — per axle
   for (const w of wheels) w.y = w.r;
   for (const p of pieces) {
@@ -394,6 +395,38 @@ async function processCar(cfg) {
   for (const [k, d] of dropped) log(`  drop ${k}: ${d.n} comps ${d.tris} tris bbox ${d.b.mn.map(r3)}..${d.b.mx.map(r3)}`);
   const groupTris = {};
   for (const c of comps) groupTris[c.group] = (groupTris[c.group] || 0) + c.tris;
+  // bikes: the steering assembly (fork, triple clamps, bars, levers, front fender) leaves the body and turns
+  // about the head axis in the game, together with the front wheel and its hub parts
+  const steer = cfg.steer;
+  if (steer) {
+    let n = 0, tris = 0;
+    const inBox = (x, y, z, list) => (list || []).some(([mn, mx]) => x >= mn[0] && x <= mx[0] && y >= mn[1] && y <= mx[1] && z >= mn[2] && z <= mx[2]);
+    // near: parts whose centre lies within this distance of the head axis (side view), from the axle up to
+    // 'over' metres past its upper point (the bars sit above the top clamp)
+    const [[ay0, az0], [ay1, az1]] = steer.axis, aL = Math.hypot(ay1 - ay0, az1 - az0), uy = (ay1 - ay0) / aL, uz = (az1 - az0) / aL;
+    const nearAxis = (cy, cz) => { if (!steer.near) return false; const t = (cy - ay0) * uy + (cz - az0) * uz; if (t < 0 || t > aL + (steer.over ?? 0.15)) return false; return Math.hypot(cy - ay0 - uy * t, cz - az0 - uz * t) <= steer.near; };
+    // hug: every vertex of a near part must also lie within this distance of the axis (side view), so a
+    // fairing or headlight shell whose centre happens to sit on the axis stays on the frame
+    const far = new Float32Array(comps.length);
+    if (steer.hug) for (const p of pieces) {
+      for (let i = 0; i < p.label.length; i++) {
+        const l = p.label[i]; if (l < 0) continue;
+        const y = p.pos[3 * i + 1], z = p.pos[3 * i + 2], t = Math.max(0, Math.min(aL + (steer.over ?? 0.15), (y - ay0) * uy + (z - az0) * uz));
+        const d = Math.hypot(y - ay0 - uy * t, z - az0 - uz * t); if (d > far[l]) far[l] = d;
+      }
+    }
+    for (let ci = 0; ci < comps.length; ci++) {
+      const c = comps[ci];
+      if (c.group !== 'body' || nameMatch(c.mname, steer.notMats)) continue;
+      const cx = c.sum[0] / c.n, cy = c.sum[1] / c.n, cz = c.sum[2] / c.n;
+      if (inBox(cx, cy, cz, steer.notBoxes)) continue;
+      if (inBox(cx, cy, cz, steer.boxes) || nearAxis(cy, cz) && !(steer.hug && far[ci] > steer.hug) || nameMatch(c.mname, steer.mats) && cz > 0) {
+        c.group = 'steer'; n++; tris += c.tris; groupTris.body -= c.tris; groupTris.steer = (groupTris.steer || 0) + c.tris;
+        if (process.env.STEER_DEBUG && c.tris > +process.env.STEER_DEBUG) log('  steer comp', c.mname.slice(-30), c.tris, 'tris, centre', [cx, cy, cz].map(r3).join(','), 'far', r3(far[ci]), 'box', c.b.mn.map(r3).join(','), '..', c.b.mx.map(r3).join(','));
+      } else if (process.env.STEER_DEBUG && c.tris > +process.env.STEER_DEBUG && cy > ay1 - 0.1 && cz > 0.1 && cz < az0) log('  on the frame', c.mname.slice(-30), c.tris, 'tris, centre', [cx, cy, cz].map(r3).join(','));
+    }
+    log('steer', n, 'comps', tris, 'tris');
+  }
   log('group tris', JSON.stringify(groupTris));
   const hubMatsLog = {};
   for (const c of comps) if (c.group.startsWith('hub_') || c.group.startsWith('wheel_')) { const k = c.group.slice(0, 3) + ':' + c.mname; hubMatsLog[k] = (hubMatsLog[k] || 0) + c.tris; }
@@ -431,14 +464,19 @@ async function processCar(cfg) {
       if (c.group === 'drop') continue;
       let mat = p.mat;
       const sm = splitMats.get(mat);
-      if (sm) { const zc = (P[3 * idx[t] + 2] + P[3 * idx[t + 1] + 2] + P[3 * idx[t + 2] + 2]) / 3; mat = zc >= 0 ? sm[0] : sm[1]; }
+      if (sm) {
+        const ctr = [0, 1, 2].map(k => (P[3 * idx[t] + k] + P[3 * idx[t + 1] + k] + P[3 * idx[t + 2] + k]) / 3), half = ctr[2] >= 0 ? 0 : 1;
+        // splitBoxes: only the lamps of a whole-vehicle atlas light up; the rest keeps the plain material
+        const boxes = cfg.splitBoxes?.[mat.getName()]?.[half ? 'rear' : 'front'];
+        if (!boxes || boxes.some(([mn, mx]) => ctr.every((v, k) => v >= mn[k] && v <= mx[k]))) mat = sm[half];
+      }
       const rm = rimMats.get(mat);
       if (rm && c.group.startsWith('wheel_')) { const k = wheelIdx[c.group.slice(-2)]; if (c.rmax[k] <= 0.9 * wheels[k].r) { mat = rm; rimTris++; } }
       const key = c.group + '|' + (mat ? matIndex.get(mat) : -1);
       let B = buckets.get(key);
       if (!B) { B = { group: c.group, mat, pos: [], nor: [], uv0: [], uv1: usesUV1(mat) ? [] : null, col: colMats.has(p.mat) ? [] : null }; buckets.set(key, B); }
       let local = vm.get(key); if (!local) { local = new Map(); vm.set(key, local); }
-      const off = c.group === 'body' ? null : wheelById[c.group.slice(-2)];
+      const off = c.group === 'body' || c.group === 'steer' ? null : wheelById[c.group.slice(-2)];
       for (let j = 0; j < 3; j++) {
         const vi = idx[t + j];
         let ni = local.get(vi);
@@ -505,7 +543,7 @@ async function processCar(cfg) {
   const groupNode = (g) => {
     if (groupNodes[g]) return groupNodes[g];
     let nd;
-    if (g === 'body') { nd = doc.createNode('body'); carNode.addChild(nd); groupNodes[g] = { holder: nd, mesh: null }; return groupNodes[g]; }
+    if (g === 'body' || g === 'steer') { nd = doc.createNode(g); carNode.addChild(nd); groupNodes[g] = { holder: nd, mesh: null }; return groupNodes[g]; }
     const w = wheelById[g.slice(-2)];
     const pivot = doc.createNode(g).setTranslation([w.x, w.y, w.z]).setExtras({ radius: r4(w.r), width: r4(w.w), front: w.id[0] === 'f' });
     carNode.addChild(pivot);
@@ -539,7 +577,7 @@ async function processCar(cfg) {
     const mn = B.mat ? B.mat.getName() : '';
     matTris.set(mn, (matTris.get(mn) || 0) + tris);
     const mb = matBox.get(B.group + ' ' + mn) || box(); matBox.set(B.group + ' ' + mn, mb);
-    const off = B.group === 'body' ? [0, 0, 0] : (() => { const w = wheelById[B.group.slice(-2)]; return [w.x, w.y, w.z]; })();
+    const off = B.group === 'body' || B.group === 'steer' ? [0, 0, 0] : (() => { const w = wheelById[B.group.slice(-2)]; return [w.x, w.y, w.z]; })();
     for (let i = 0; i < B.pos.length; i += 3) { growXYZ(fb, B.pos[i] + off[0], B.pos[i + 1] + off[1], B.pos[i + 2] + off[2]); growXYZ(mb, B.pos[i] + off[0], B.pos[i + 1] + off[1], B.pos[i + 2] + off[2]); }
     if (!NO_FAR) for (let t = 0; t < B.idx.length; t++) { const v = B.idx[t]; farTri.push(B.pos[3 * v] + off[0], B.pos[3 * v + 1] + off[1], B.pos[3 * v + 2] + off[2]); }
     if (B.group === 'body') { let arr = bodyTriByMat.get(mn); if (!arr) bodyTriByMat.set(mn, arr = []); for (let t = 0; t < B.idx.length; t++) { const v = B.idx[t]; bodyTri.push(B.pos[3 * v], B.pos[3 * v + 1], B.pos[3 * v + 2]); arr.push(B.pos[3 * v], B.pos[3 * v + 1], B.pos[3 * v + 2]); } }
@@ -647,10 +685,11 @@ async function processCar(cfg) {
   const pick = (k, rx, excl) => cfg[k] ?? auto(rx, excl);
   const glass = pick('glass', RX.glass, /red|orange|light|lamp/i).filter(n => { const m = allMats.find(mm => mm.getName() === n); return m && m.getAlphaMode() === 'BLEND'; });
   const height = fb.mx[1];
-  const side = cfg.trike || cfg.f1 ? 0 : cfg.rhd ? -1 : 1;
+  const side = cfg.bike || cfg.trike || cfg.f1 ? 0 : cfg.rhd ? -1 : 1;
   const anchors = cameraAnchors(heightMap(bodyTri), { wb, trackHalf, side, height, header: windscreenHeader(glass.flatMap(n => bodyTriByMat.get(n) || []), wb) });
   log('auto anchors', JSON.stringify(anchors));
-  const eye = cfg.eye || anchors.eye;
+  // a ridden bike's driver camera sits behind and above the grips (src/rider.js, from the config's fit)
+  const eye = cfg.rider ? (await import('../../src/rider.js')).saddleView(cfg.rider) : cfg.eye || anchors.eye;
   const paint = cfg.paint || auto(RX.paint, RX.notPaint);
   let livery = cfg.livery;
   if (livery == null) { // textured paint with real colour variation can't be recoloured by a tint
@@ -673,9 +712,24 @@ async function processCar(cfg) {
     ...(livery ? { livery: true } : {}),
     eye, hood: cfg.hood || anchors.hood, bumper: cfg.bumper || [0, 0.45, r3(fb.mx[2] - 0.05)],
     ...(cfg.tailPoints ? { tailPoints: cfg.tailPoints } : {}),
+    ...(cfg.bike ? { bike: bikeEntry(cfg, wheels) } : {}),
     tris: finalTris, farTris, notes: cfg.notes || '',
   };
   return entry;
+}
+
+/** bike: steering axis (through the head, raked back), lean pivot height and contact-shadow width, final space */
+function bikeEntry(cfg, wheels) {
+  const out = {};
+  if (cfg.steer?.axis) {
+    const [[y0, z0], [y1, z1]] = cfg.steer.axis, l = Math.hypot(y1 - y0, z1 - z0);
+    out.steer = { p: [0, r4(y1), r4(z1)], axis: [0, r4((y1 - y0) / l), r4((z1 - z0) / l)] };
+  }
+  // tyre crowns are round: leaning about the crown centre keeps both tyres on the road
+  out.crown = r4(cfg.crown ?? Math.max(...wheels.map(w => w.w)) / 2);
+  out.shadow = r4(cfg.shadowWidth ?? 0.42);
+  if (cfg.rider) out.rider = cfg.rider; // seat (hip joints), left grip, left peg, scale: src/rider.js
+  return out;
 }
 
 /** drop unused vertices after simplification */

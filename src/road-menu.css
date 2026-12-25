@@ -114,6 +114,7 @@
 #overlay.settings .soundLevel input::-moz-range-thumb{background:#fff;border:none;border-radius:50%;width:17px;height:17px}
 #overlay.settings .soundLevel output{font-variant-numeric:tabular-nums;min-width:3.34em;text-align:right;color:#ffd17d;margin-right:.7em}
 #overlay.settings .optionHelp{color:#bfc9cf;font-size:.91em;line-height:1.45;margin:1.3em .86em 0;min-height:3em}
+#overlay.controls .detail+.detail{margin-top:.7em}
 #overlay .touchGuide>div{display:flex;padding:.91em .26em;border-top:1px solid #ffffff2a;gap:1em}
 #overlay .touchGuide svg{width:1.55em;height:1.55em;color:var(--gold)}
 #overlay .touchGuide b{font-weight:580}

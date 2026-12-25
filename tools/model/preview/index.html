@@ -70,11 +70,11 @@ car.traverse(o => {
   const arr = Array.isArray(o.material) ? o.material : [o.material];
   arr.forEach(m => mats.add(m.name));
   if (debug) {
-    let grp = ''; let p = o; while (p) { if (/^(wheel|hub)_/.test(p.name) && !p.name.endsWith('_geo')) { grp = p.name; break; } p = p.parent; }
+    let grp = ''; let p = o; while (p) { if (/^(wheel|hub)_|^steer$/.test(p.name) && !p.name.endsWith('_geo')) { grp = p.name; break; } p = p.parent; }
     const pick = (m) => {
       const n = m.name;
       let c = 0xb8bcc0, t = !!m.transparent, op = m.transparent ? 0.3 : 1;
-      if (grp.startsWith('wheel_')) c = 0xffb020; else if (grp.startsWith('hub_')) c = 0x2f6dff;
+      if (grp.startsWith('wheel_')) c = 0xffb020; else if (grp.startsWith('hub_')) c = 0x2f6dff; else if (grp === 'steer') c = 0x9b4dff;
       if (['paint', 'head', 'tail'].some(k => inList(k, n))) { t = false; op = 1; }
       if (inList('paint', n)) c = 0xff00ff;
       if (inList('head', n)) c = 0x00ffff;
@@ -125,7 +125,12 @@ if (qs.get('lamps')) {
   scene.background = new THREE.Color(0x20262d); sun.intensity = 0.5;
 }
 // debug: spin wheels a quarter turn and steer the fronts so wrong pivots / mis-grouped parts stand out
-if (debug) car.traverse(o => { const m = /^(wheel|hub)_(f|r)(l|r)$/.exec(o.name); if (!m) return; if (m[1] === 'wheel') o.rotation.x = 1.1; if (m[2] === 'f') o.rotation.y = 0.35; });
+if (debug) car.traverse(o => { const m = /^(wheel|hub)_(f|r)(l|r)$/.exec(o.name); if (!m) return; if (m[1] === 'wheel') o.rotation.x = 1.1; if (m[2] === 'f' && !e.bike) o.rotation.y = 0.35; });
+// bike debug: turn the steering group and the front wheel 0.35 rad about the head axis (purple = steering parts)
+if (debug && e.bike?.steer) {
+  const { p, axis } = e.bike.steer, P = new THREE.Vector3(...p), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(...axis), 0.35);
+  car.traverse(o => { if (!/^(steer|wheel_fl|hub_fl)$/.test(o.name)) return; o.position.sub(P).applyQuaternion(q).add(P); o.quaternion.premultiply(q); });
+}
 // markers at manifest wheel centres
 const mk = new THREE.Group(); scene.add(mk);
 for (const w of e.wheels) {

@@ -34,6 +34,7 @@ const fragment=/*glsl*/common+`
   uniform sampler2D cuticle;
   uniform vec4 lampOutput[7];
   uniform float lampsOn,brakePower;
+  uniform vec3 cycle;
   uniform vec2 canopySample;
   uniform float damp;
   varying vec3 P,C,N;
@@ -75,14 +76,18 @@ const fragment=/*glsl*/common+`
     if(settled>.01&&dot(delta,delta)<256.){
       vec2 side=vec2(-playerDir.z,playerDir.x);
       vec2 q=vec2(dot(delta,side),dot(delta,playerDir.xz));
-      vec2 edge=max(abs(q)-vec2(.17,1.21),vec2(0.));
-      float contact=1.-smoothstep(.54,1.31,length(edge));
+      // A motorcycle (cycle.x) stands on one narrow line, with one lamp.
+      float bike=step(.5,cycle.x);
+      q.x-=bike*cycle.y*.36;
+      vec2 edge=max(abs(q)-mix(vec2(.17,1.21),vec2(.05,.55),bike),vec2(0.));
+      float contact=1.-smoothstep(mix(.54,.03,bike),mix(1.31,.47,bike),length(edge));
       vec2 projected=abs(q+1.66*vec2(dot(sun.xz,side),dot(sun.xz,playerDir.xz)));
-      float body=(1.-smoothstep(.73,1.28,projected.x))*(1.-smoothstep(1.37,2.38,projected.y));
-      float r=sq(abs(q.x)-.724);
+      vec2 shade=smoothstep(mix(vec2(.73,1.37),vec2(.12,.42),bike),mix(vec2(1.28,2.38),vec2(.52,1.1),bike),projected);
+      float body=(1.-shade.x)*(1.-shade.y);
+      float r=sq(abs(q.x)-.724*(1.-bike));
       vec4 lamps=lampOutput[0];
       vec2 power=mix(lamps.xz,lamps.yw,smoothstep(-.55,.55,q.x));
-      float rear=exp(-abs(q.y+2.25)*1.46-r*4.)*(.187+.591*brakePower)*power.y;
+      float rear=exp(-abs(q.y+mix(2.25,cycle.z,bike))*1.46-r*4.)*(.187+.591*brakePower)*power.y;
       float head=smoothstep(1.1,3.8,q.y)*(1.-smoothstep(6.,16.,q.y))*exp(-r/(.27+sq(q.y)*.037))*power.x;
       c+=settled*lamina*(vec3(.94,.081,.033)*rear+vec3(1.,.94,.79)*head*(.088+.56*lampsOn));
       c*=mix(1.,(1.-.927*contact)*(1.-.488*body*(1.-rainCloud)),settled);

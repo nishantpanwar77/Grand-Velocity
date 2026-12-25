@@ -178,11 +178,13 @@ export class ContactTrails{
     c.setXYZW(i,old.across,old.depth,dx,dz)
     g.setXYZW(i,old.strength,weight,old.d,d)
   }
+  // data: the wheels' places in metres. A motorcycle's (glb-car.js) is single:
+  // its two tyres follow one line and throw spray to both sides of it.
   wheel(s,data,time,dt,f,sign,rear,player,traffic){
     const vel=player?s.vel:s.speed
     const speed=abs(vel)
     const side=player?1:s.sign
-    const x=(data.offset+.034)*sign,z=rear?data.rear:data.front
+    const x=data.single?0:(data.offset+.034)*sign,z=rear?data.rear:data.front
     const a=cos(s.yaw),b=sin(s.yaw)
     const d=s.d-side*(z*a+x*b)
     const l=s.l+side*(x*a-z*b)
@@ -195,11 +197,16 @@ export class ContactTrails{
     const rolling=smooth(2,15,speed)
     const lock=slip*rolling
     const spray=rolling*(.173*wet+.637*puddle+.153*this.u.rain.value)*smooth(1,31,speed)
-    const smoke=lock*(1-.84*wet)*(player&&s.assist==='drift'?1.8:1)
+    const held=player?s.drift||0:0
+    // In a held drift (powerslide.js) the front wheels roll along the road and the rear ones
+    // leave a thick cloud, which the car draws along behind it. On a wet road it is mostly mist.
+    const dry=1-wet*(.84-.44*held)
+    const smoke=lock*dry*(1+.8*(player&&s.assist==='drift'?1:held))*(rear?1:1-held)
+    const cloud=rear?held*lock*dry:0
     if(player){
       const amount=min(.89,(.087+.176*puddle)*wet*rolling+lock*(.76-wet*.314))
       const steering=rear?0:s.steer
-      const w=rear?.15:.128
+      const w=data.single?rear?.079:.052:rear?.15:.128
       const dx=cos(h+steering)*w,dz=sin(h+steering)*w
       const reach=f.p.distanceToSquared(p)
       // Keep the start of a print until the hub has travelled far enough
@@ -215,9 +222,10 @@ export class ContactTrails{
     }
     if(dt<=0||spray<.012&&smoke<.053)return
     const rnd=this.rnd
-    const emissions=((player?1:traffic)*(rear?1:.595)*dt*(45+95*spray+57*smoke)+rnd())|0
+    const emissions=((player?1:traffic)*(rear?1:.595)*dt*(45+95*spray+57*smoke+90*cloud)+rnd())|0
     const back=vel>0?1:-1
     for(let i=0;i<emissions;i++){
+      if(data.single)sign=i&1?1:-1
       const lateral=sign*(.39+rnd()*2.38+spray*1.36)+s.sideVel*.16
       const drift=back*(.911+speed*.059+rnd()*2.46)
       const vx=c*lateral-v*drift,vz=c*drift+v*lateral
@@ -234,7 +242,9 @@ export class ContactTrails{
         }
       }
       if(smoke>.053){
-        this.puff(time-delay,p,vx*.43,.47+rnd()*.973,vz*.428,.154+rnd()*.176,.791+.68*rnd(),.35*smoke,1)
+        const drawn=cloud*(.45+.3*rnd()),ahead=drawn*vel,aside=drawn*s.sideVel
+        this.puff(time-delay,p,vx*.43+v*ahead+c*aside,.47+rnd()*.973,vz*.428-c*ahead+v*aside,
+          (.154+rnd()*.176)*(1+1.5*cloud),.791+.68*rnd(),.35*smoke*(1-.2*cloud),1)
       }
       p.x=ox;p.z=oz
     }
@@ -251,7 +261,8 @@ export class ContactTrails{
     if(!driving)for(const f of this.prints)f.valid=false
     if(dt>0){
       if(driving){
-        for(let i=0;i<4;i++)this.wheel(s,car.data,t,dt,this.prints[i],(i&1)?1:-1,i<2,true,0)
+        const data=car.skin?.wheelbase??car.data
+        for(let i=0;i<4;i+=data.single?2:1)this.wheel(s,data,t,dt,this.prints[i],(i&1)?1:-1,i<2,true,0)
       }
       for(const [a,mesh] of cars){
         if(abs(a.speed)<3||abs(a.d-s.d)>85)continue

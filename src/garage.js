@@ -2,7 +2,8 @@
 // glTF cars. A glTF car drives on one of the Strada cars as its "host": the
 // host supplies the per-car tables (collision shell, ride patches, brake
 // sets, shift feel, engine voice) while the car's own power, weight, top
-// speed, grip, gearing and drivetrain replace the host's numbers.
+// speed, grip, gearing and drivetrain replace the host's numbers. A motorcycle
+// also brings its own collision outline, wheels and handling (bike.js).
 import {lineup} from './motor.js'
 import {setup} from './chassis.js'
 import {garageCars} from './garage-cars.js'
@@ -18,6 +19,9 @@ const tints={
   'challenger-classic':7,'audi-r26':5,dacia:4,rickshaw:2,
   'zonda-cinque':4,huayra:1,'chiron-ss':5,bolide:6,sf90:1,lykan:1,'lykan-halloween':4,
   'viper-acr':0,'bmw-m8':0,'supra-adro':3,'ferrari-sf26':1,
+  'corvette-stingray':7,'corvette-harlow':4,'vantage-gte':3,'m8-gte':4,
+  'chiron-ss-yellow':3,'shelby-super-snake':6,
+  'brutale-1000':1,'streetfighter-v4s':1,'ninja-zx6r':4,s1000rr:2,cbr650r:5,
 }
 
 // Strada 0: twin-turbo flat six, 2025 road car. 1: atmospheric V10
@@ -28,17 +32,28 @@ function hostFor(c){
   return 0
 }
 
+// A motorcycle's own outline for collisions, nose first, with the rider's elbows: (forward, right) in metres.
+const BIKE_EDGE=.5
+function bikeHull(wheelbase){
+  const n=wheelbase/2+.31,w=BIKE_EDGE
+  return [[n,-.16],[n,.16],[n-.42,w],[.42-n,w],[-n,.16],[-n,-.16],[.42-n,-w],[n-.42,-w]]
+}
+
+// On the road a motorcycle's weight includes its rider. The garage lists the bike alone.
+const RIDER_KG=80
+
 function entry(c,i){
   const host=hostFor(c)
   const base=setup[host]
   const cfg={...base,
     wb:c.wheelbase||base.wb,front:c.front,height:c.cgHeight,inertia:c.inertia,drive:c.drive,
     redline:c.redline,gears:c.gears,corner:c.corner,aero:c.aero,delivery:c.delivery,lock:c.lock,
-    boost:c.turbo?.985:.97}
+    boost:c.turbo?.985:.97,bike:!!c.bike,hull:c.bike?bikeHull(c.wheelbase):null}
   const spec={name:c.name,year:c.year,type:c.type,power:c.power,weight:c.weight,speed:c.speed,
-    grip:c.grip,edge:lineup[host].edge,tint:c.model==='svj'?[3,2,1][i]??2:tints[c.model]??0}
+    curb:c.bike?c.weight-RIDER_KG:c.weight,
+    grip:c.grip,edge:c.bike?BIKE_EDGE:lineup[host].edge,tint:c.model==='svj'?[3,2,1][i]??2:tints[c.model]??0}
   return {slot:STRADA+i,glb:true,host,model:c.model,brand:c.brand,category:c.category,short:c.short,
-    engine:c.engine,idle:c.idle,variant:c.model==='svj'?i:null,spec,cfg}
+    engine:c.engine,idle:c.idle,bike:!!c.bike,variant:c.model==='svj'?i:null,spec,cfg}
 }
 
 export const garage=[

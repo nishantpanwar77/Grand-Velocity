@@ -321,7 +321,7 @@ export class Strada {
     }
   }
   scoreDrift(s){
-    const on=s.assist==='drift'&&!s.autopilot&&!s.pair
+    const on=s.assist==='drift'&&!s.bike&&!s.autopilot&&!s.pair
     const d=this.drift,dt=s.time-(this.driftClock??s.time)
     this.driftClock=s.time
     if(dt<0||dt>1)d.reset()
@@ -370,12 +370,14 @@ export class Strada {
       this.applyPrefs()
     }
     if(name==='full')this.fullscreen()
-    if(name==='drift'){
+    // A bike never slides (bike.js), so G leaves the setting as it is for the next car.
+    if(name==='drift'&&s.bike)this.hud.toast('Bikes don’t drift   /   their tyres always grip',2.6)
+    else if(name==='drift'){
       if(p.assist===2)p.assist=this.lastAssist??0
       else{this.lastAssist=p.assist;p.assist=2}
       this.applyPrefs()
       this.save()
-      this.hud.toast(p.assist===2?'Drift mode   /   slide to score, Space to kick the rear out':'Drift mode off',2.6)
+      this.hud.toast(p.assist===2?'Drift mode   /   steer to slide, let go to straighten up':'Drift mode off',2.6)
     }
     this.invalidate()
   }
